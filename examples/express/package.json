@@ -4,10 +4,14 @@
   "version": "1.0.11",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "dev": "ts-node src/index.ts",
+    "start": "ts-node src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -15,8 +19,8 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@custom-auth/core": "^1.0.0",
-    "@custom-auth/prisma": "^1.0.0",
+    "@custom-auth/core": "^1.1.0",
+    "@custom-auth/prisma": "^1.1.0",
     "@prisma/client": "^5.13.0"
   }
 }

@@ -8,17 +8,18 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  name          String?
-  passwordHash  String?
-  role          String    @default("user")
-  emailVerified Boolean   @default(false)
-  mfaEnabled    Boolean   @default(false)
-  mfaSecret     String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
+  id             String          @id @default(cuid())
+  email          String          @unique
+  name           String?
+  passwordHash   String?
+  role           String          @default("user")
+  emailVerified  Boolean         @default(false)
+  mfaEnabled     Boolean         @default(false)
+  mfaSecret      String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  sessions       Session[]
+  authenticators Authenticator[]
 }
 
 model Session {
@@ -27,14 +28,33 @@ model Session {
   expiresAt DateTime
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model VerificationToken {
-  token     String   @id
+  token     String
   email     String
   type      String
   expiresAt DateTime
   createdAt DateTime @default(now())
 
+  @@id([token, type])
   @@index([email, type])
+  @@index([expiresAt])
+}
+
+model Authenticator {
+  credentialID         String   @id
+  credentialPublicKey  String
+  counter              Int      @default(0)
+  transports           String?
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialDeviceType String
+  credentialBackedUp   Boolean  @default(false)
+  createdAt            DateTime @default(now())
+
+  @@index([userId])
 }
