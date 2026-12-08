@@ -10,6 +10,13 @@ export interface User {
   [key: string]: any;
 }
 
+export type UserWith<TExtra extends Record<string, unknown> = Record<string, unknown>> = User & TExtra;
+
+export type SanitizedUser<TExtra extends Record<string, unknown> = Record<string, unknown>> = Omit<
+  UserWith<TExtra>,
+  'passwordHash' | 'mfaSecret'
+>;
+
 export interface Session {
   id: string;
   userId: string;
@@ -42,6 +49,83 @@ export interface CookieOptions {
   sameSite?: 'Lax' | 'Strict' | 'None';
   path?: string;
   maxAge?: number; // seconds
+  /**
+   * When true, omits the raw `token` field from JSON responses on session-issuing
+   * endpoints (login, register, refresh, verify, oauth callback), keeping the
+   * token strictly in the HttpOnly cookie.
+   */
+  omitTokenInResponse?: boolean;
+}
+
+export interface RateLimitConfig {
+  /**
+   * Whether to trust proxy IP headers (`x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`).
+   * Default: false (prevents client header spoofing unless behind a trusted proxy).
+   */
+  trustProxy?: boolean;
+  /**
+   * Number of trusted reverse proxies appending to `x-forwarded-for` (from the right).
+   * Default: 1 (extracts the rightmost proxy-appended client IP when multiple hops appear).
+   */
+  trustedProxyHops?: number;
+  /**
+   * Custom client IP extractor. Takes precedence over built-in extraction.
+   */
+  getClientIp?: (req: Request) => string;
+}
+
+export interface PlainOAuthProviderConfig {
+  id: 'google' | 'github';
+  clientId: string;
+  clientSecret: string;
+  redirectUri?: string;
+  callbackUrl?: string;
+  name?: string;
+  type?: 'oauth';
+}
+
+export interface WebAuthnConfig {
+  rpName?: string;
+  rpID?: string;
+  origin?: string;
+}
+
+export interface AuthenticatedSession {
+  userId: string;
+  user: SanitizedUser;
+  jti?: string;
+  payload: Record<string, unknown>;
+}
+
+export interface AuthPluginContext {
+  config: AuthConfig;
+  providers: Provider[];
+  createSessionToken: (user: User) => Promise<{ token: string; expiresAt: Date }>;
+  verifyToken: (token: string) => Promise<Record<string, unknown> | null>;
+  getAuthenticatedSession: (req: Request) => Promise<AuthenticatedSession | null>;
+  requireAuth: (req: Request) => Promise<AuthenticatedSession>;
+}
+
+export type AuthPluginRouteHandler = (
+  ctx: AuthPluginContext,
+  req: Request,
+  params: Record<string, string>
+) => Promise<Response>;
+
+export interface AuthPluginDiagnostic {
+  code: string;
+  severity: 'error' | 'warning' | 'info';
+  field: string;
+  message: string;
+}
+
+export interface AuthPlugin {
+  id: string;
+  routes?: Record<string, AuthPluginRouteHandler>;
+  hooks?: AuthLifecycleHooks;
+  onInit?: (ctx: AuthPluginContext) => void | Promise<void>;
+  extendSessionClaims?: (user: User) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  doctor?: (config: AuthConfig) => AuthPluginDiagnostic[];
 }
 
 export interface BcryptConfig {
@@ -63,6 +147,11 @@ export interface AuthLifecycleHooks {
    * credentials, expired token). NOT called for 5xx/config errors.
    */
   onError?: (event: AuthErrorEvent) => void | Promise<void>;
+  /**
+   * Optional error handler invoked when `onSuccess` or `onError` throws.
+   * Defaults to `console.error`.
+   */
+  onHookError?: (error: unknown, info: { hook: 'onSuccess' | 'onError'; event: AuthEventName }) => void;
 }
 
 export type AuthEventName =
@@ -74,6 +163,8 @@ export type AuthEventName =
   | 'email-verify'
   | 'password-reset'
   | 'password-update'
+  | 'profile-update'
+  | 'account-delete'
   | 'oauth-login'
   | 'token-refresh'
   | 'otp-verify'
@@ -95,13 +186,22 @@ export interface AuthErrorEvent {
 }
 
 export interface AuthConfig {
-  /** JWT signing secret. REQUIRED. Must be ≥ 32 chars in production. */
-  secret: string;
+  /** JWT signing secret. Falls back to `process.env.AUTH_SECRET` when omitted. Must be >= 32 chars in production. */
+  secret?: string;
+  /** Optional dedicated encryption key for MFA TOTP secrets at rest. Falls back to `secret`. */
+  encryptionSecret?: string;
+  /** Optional rotated previous secrets used as decryption fallbacks for stored MFA TOTP secrets. */
+  fallbackSecrets?: string[];
+  /** Base application URL (e.g. "https://myapp.com"). Auto-derives verify/reset/magicLink URLs, WebAuthn, and CSRF origins. */
+  appUrl?: string;
+  /** Base path where auth routes are mounted. Default: "/api/auth". */
+  basePath?: string;
   session?: {
     expiresIn?: string | number; // e.g. "1d", "7d", or seconds
   };
   cookies?: CookieOptions;
-  providers?: Provider[];
+  providers?: Array<Provider | PlainOAuthProviderConfig>;
+  plugins?: AuthPlugin[];
   adapter?: DatabaseAdapter;
   emailAdapter?: EmailAdapter;
   /**
@@ -118,25 +218,67 @@ export interface AuthConfig {
    */
   emailVerification?: boolean;
   /**
+   * If true, users must verify their email before signing in with password.
+   * `register()` will not issue a session token before verification, and
+   * `login()` throws `EmailNotVerifiedError` when `!user.emailVerified`.
+   */
+  requireVerifiedEmail?: boolean;
+  /**
+   * If true, disables automatic user creation in passwordless (OTP / magic-link)
+   * and OAuth sign-in flows when no account exists yet.
+   */
+  disableSignUp?: boolean;
+  /**
    * Base URL used to build the email-verification link, e.g. "https://example.com/verify-email".
-   * Required when emailVerification is true.
+   * Auto-derived from `appUrl` when omitted. Required when emailVerification is true without `appUrl`.
    */
   verifyEmailUrl?: string;
   /**
    * Base URL used to build the password-reset link, e.g. "https://example.com/reset-password".
-   * Required for the forgot-password flow.
+   * Auto-derived from `appUrl` when omitted.
    */
   resetPasswordUrl?: string;
+  /**
+   * Default callback URL used to build magic-link emails when the client does
+   * not supply `callbackUrl` in `POST /magic-link`. Auto-derived from `appUrl` + `basePath` when omitted.
+   */
+  magicLinkUrl?: string;
   rateLimiter?: RateLimiterAdapter;
-  webauthn?: {
+  rateLimit?: RateLimitConfig;
+  /**
+   * Pass `true` with `appUrl` to derive `rpID`, `origin`, and `rpName` automatically,
+   * or provide explicit/partial WebAuthn Relying Party settings.
+   */
+  webauthn?: boolean | {
     rpName: string;
     rpID: string;
     origin: string;
+  } | WebAuthnConfig;
+  /**
+   * Controls built-in passwordless routes and flows (`magicLink` and `otp`).
+   * Both default to `true` when omitted for backwards compatibility.
+   */
+  passwordless?: {
+    magicLink?: boolean;
+    otp?: boolean;
   };
   csrf?: {
     disabled?: boolean;
     allowedOrigins?: string[];
   };
+}
+
+export interface ResolvedWebAuthnConfig {
+  rpName: string;
+  rpID: string;
+  origin: string;
+}
+
+export interface ResolvedAuthConfig extends Omit<AuthConfig, 'secret' | 'basePath' | 'webauthn' | 'plugins'> {
+  secret: string;
+  basePath: string;
+  plugins: AuthPlugin[];
+  webauthn?: ResolvedWebAuthnConfig;
 }
 
 export interface DatabaseAdapter {
@@ -153,16 +295,30 @@ export interface DatabaseAdapter {
   deleteSession?(sessionId: string): Promise<void>;
   /** Delete all sessions for a user (e.g., on password change) */
   deleteSessionsByUserId?(userId: string): Promise<void>;
+  /** List non-expired sessions belonging to a user (optional; enables `sessionsPlugin`) */
+  listSessionsByUserId?(userId: string, options?: { limit?: number }): Promise<Session[]>;
+  /** Atomically delete a single session only if owned by `userId` */
+  deleteSessionByIdAndUserId?(sessionId: string, userId: string): Promise<boolean>;
+  /** Delete all sessions for `userId` except an optional `keepSessionId` */
+  deleteOtherSessionsByUserId?(userId: string, keepSessionId?: string): Promise<number>;
+  /** Delete a user and cascade-delete all associated sessions, tokens, and authenticators */
+  deleteUser?(userId: string): Promise<void>;
+  /** Prune expired sessions and return deleted count */
+  deleteExpiredSessions?(now?: Date): Promise<number>;
   // Verification tokens (magic link, email verify, password reset, mfa-pending)
   createVerificationToken?(data: VerificationToken): Promise<void>;
   getVerificationToken?(token: string, type: VerificationToken['type']): Promise<VerificationToken | null>;
   deleteVerificationToken?(token: string, type: VerificationToken['type']): Promise<void>;
+  /** Prune expired verification tokens and return deleted count */
+  deleteExpiredVerificationTokens?(now?: Date): Promise<number>;
 
   // WebAuthn Authenticators
   createAuthenticator?(data: Authenticator): Promise<void>;
   getAuthenticatorById?(credentialID: string): Promise<Authenticator | null>;
-  listAuthenticatorsByUserId?(userId: string): Promise<Authenticator[]>;
+  listAuthenticatorsByUserId?(userId: string, options?: { limit?: number }): Promise<Authenticator[]>;
   updateAuthenticatorCounter?(credentialID: string, counter: number): Promise<void>;
+  /** Delete a single WebAuthn authenticator (optionally scoped by `userId`) */
+  deleteAuthenticator?(credentialID: string, userId?: string): Promise<boolean>;
 }
 
 export interface CreateUserInput {
@@ -176,7 +332,8 @@ export interface CreateUserInput {
 export interface UpdateUserInput {
   name?: string;
   email?: string;
-  passwordHash?: string;
+  /** Pass null to explicitly clear an unverified password hash */
+  passwordHash?: string | null;
   role?: string;
   emailVerified?: boolean;
   mfaEnabled?: boolean;
@@ -216,4 +373,3 @@ export interface Authenticator {
   credentialDeviceType: string;
   credentialBackedUp: boolean;
 }
-

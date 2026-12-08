@@ -1,0 +1,1 @@
+export { resolveAuthConfig } from './resolve';
