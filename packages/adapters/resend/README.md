@@ -39,6 +39,7 @@ const auth = createAuth({
   emailAdapter: new ResendEmailAdapter({
     apiKey: process.env.RESEND_API_KEY!,
     from: 'Auth <noreply@yourdomain.com>',
+    timeoutMs: 10_000, // Optional: fetch timeout in ms (default: 10_000)
   }),
   emailVerification: true,
   verifyEmailUrl: 'https://yourapp.com/verify-email',
@@ -48,17 +49,21 @@ const auth = createAuth({
 
 ## Custom templates
 
+Built-in default templates automatically HTML-escape interpolated `url` and `code` values. If you supply custom HTML templates, you can import `escapeHtml` from `@custom-auth/adapter-resend` to safely escape untrusted inputs:
+
 ```ts
+import { ResendEmailAdapter, escapeHtml } from '@custom-auth/adapter-resend';
+
 new ResendEmailAdapter({
   apiKey: process.env.RESEND_API_KEY!,
   from: 'Auth <noreply@yourdomain.com>',
   templates: {
     magicLink: (email, url) => ({
       subject: 'Your magic sign-in link',
-      html: `<a href="${url}">Click to sign in</a>`,
+      html: `<a href="${escapeHtml(url)}">Click to sign in</a>`,
       text: `Sign in: ${url}`,
     }),
-    // verification and passwordReset use defaults
+    // verification, passwordReset, and otp use defaults
   },
 });
 ```
@@ -70,6 +75,7 @@ new ResendEmailAdapter({
 | `emailVerification: true` on register | `verification` |
 | `POST /forgot-password` | `passwordReset` |
 | `POST /magic-link` | `magicLink` |
+| `POST /otp` | `otp` |
 
 
 ## Documentation

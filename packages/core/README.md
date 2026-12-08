@@ -21,71 +21,152 @@ The framework-agnostic authentication engine that powers the entire `@custom-aut
 
 ## Installation
 
-The core engine requires a database adapter and an email adapter to function. Choose the ones that match your stack:
+`@custom-auth/core` includes built-in `MemoryAdapter` and `ConsoleEmailAdapter` so you can start locally with zero external dependencies, then swap in production database and email adapters when ready:
 
 ```bash
-# General Format
-npm install @custom-auth/core <your-db-adapter> <your-email-adapter>
+# Zero-config local quick start
+npm install @custom-auth/core
 
-# Example 1: Prisma + Resend
+# Production example 1: Prisma + Resend
 npm install @custom-auth/core @custom-auth/prisma @custom-auth/adapter-resend
 
-# Example 2: Drizzle + Nodemailer
+# Production example 2: Drizzle + Nodemailer
 npm install @custom-auth/core @custom-auth/drizzle @custom-auth/adapter-nodemailer
 ```
 
 *(See the Ecosystem Packages list above for all available adapters)*
 
-## Quick Start
+## Quick Start (Zero-Config Local Dev)
 
-Initialize the core authentication engine with your chosen database and email adapters. The API remains exactly the same regardless of which adapters you pick!
+Start immediately with `createDevAuth()` (zero boilerplate) or `createAuth({ appUrl })` with `MemoryAdapter` and `ConsoleEmailAdapter`:
 
 ```typescript
-import { CustomAuth } from '@custom-auth/core';
+import { createServer } from 'node:http';
+import { createDevAuth, toNodeHandler } from '@custom-auth/core';
 
-// 1. Import your preferred Database Adapter
-import { PrismaAdapter } from '@custom-auth/prisma';
-// import { DrizzleAdapter } from '@custom-auth/drizzle';
-// import { MongooseAdapter } from '@custom-auth/mongoose';
-
-// 2. Import your preferred Email Adapter
-import { ResendAdapter } from '@custom-auth/adapter-resend';
-// import { NodemailerAdapter } from '@custom-auth/adapter-nodemailer';
-
-export const auth = new CustomAuth({
-  // Use your chosen DB adapter
-  db: new PrismaAdapter(prisma), 
-  
-  // Use your chosen Email adapter
-  email: new ResendAdapter('your-resend-api-key'),
-  
-  secret: process.env.AUTH_SECRET
+export const auth = createDevAuth({
+  // Optional: enable active session management & structured audit logs
+  // plugins: [sessionsPlugin(), auditLogPlugin()],
 });
+
+// Check configuration health at startup
+const report = auth.doctor();
+if (!report.ok) console.warn('Auth config issues:', report.issues);
+
+// Mount on Node.js http (or use toExpressHandler(auth) with Express)
+createServer(toNodeHandler(auth)).listen(3001);
 ```
 
-## Documentation
+## Production Setup & Simplified `appUrl` Config
 
-Here is a detailed guide on how to use the core features of the authentication engine.
-
-### 1. Creating the Auth Instance
+Pass `appUrl` to auto-derive `verifyEmailUrl`, `resetPasswordUrl`, `magicLinkUrl`, WebAuthn `origin`/`rpID`, and CSRF origins—or use `createProductionAuth()` for strict defaults (`requireVerifiedEmail: true`, `omitTokenInResponse: true`, rate limiting):
 
 ```typescript
-import { createAuth } from '@custom-auth/core';
-// Import your chosen adapters
+import {
+  createProductionAuth,
+  google,
+  github,
+  oidc,
+  RateLimiter,
+  HttpRedisRateLimitStore,
+  sessionsPlugin,
+  auditLogPlugin,
+  apiKeysPlugin,
+} from '@custom-auth/core';
 import { PrismaAdapter } from '@custom-auth/prisma';
 import { ResendEmailAdapter } from '@custom-auth/adapter-resend';
+import { PrismaClient } from '@prisma/client';
 
-export const auth = createAuth({
-  secret: process.env.AUTH_SECRET,
-  dbAdapter: new PrismaAdapter(prisma),
-  emailAdapter: new ResendEmailAdapter({ apiKey: process.env.RESEND_API_KEY, from: 'Auth <no-reply@yourdomain.com>' }),
-  emailVerification: true,
-  verifyEmailUrl: 'https://yourapp.com/verify-email',
-  resetPasswordUrl: 'https://yourapp.com/reset-password',
+const prisma = new PrismaClient();
+
+export const auth = createProductionAuth({
+  secret: process.env.AUTH_SECRET!, // or omit when AUTH_SECRET is set in env
+  appUrl: 'https://yourapp.com',    // derives verify/reset/magicLink URLs & WebAuthn
+  adapter: new PrismaAdapter(prisma),
+  emailAdapter: new ResendEmailAdapter({
+    apiKey: process.env.RESEND_API_KEY!,
+    from: 'Auth <no-reply@yourdomain.com>',
+  }),
+  rateLimiter: new RateLimiter(
+    new HttpRedisRateLimitStore({
+      url: process.env.UPSTASH_REDIS_REST_URL!,
+      token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+    })
+  ),
+  rateLimit: { trustProxy: true },
+  providers: [
+    google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+    github({
+      clientId: process.env.GITHUB_CLIENT_ID!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+    }),
+    oidc({
+      id: 'okta',
+      name: 'Okta SSO',
+      clientId: process.env.OKTA_CLIENT_ID!,
+      clientSecret: process.env.OKTA_CLIENT_SECRET,
+      issuer: process.env.OKTA_ISSUER!, // auto-discovers OIDC endpoints + uses PKCE S256
+    }),
+  ],
+  plugins: [
+    sessionsPlugin(),
+    auditLogPlugin({ piiMode: 'masked' }), // 'masked' | 'hashed' | 'raw'
+    apiKeysPlugin({ allowedScopes: ['sessions:read'], maxExpiresInDays: 365, maxKeysPerUser: 25 }),
+  ],
 });
 ```
 
-### 2. Programmatic Usage (AuthFlows)
+## Built-in Account Lifecycle Routes
+
+In addition to credential, passwordless, MFA, WebAuthn, and OAuth/OIDC routes, `@custom-auth/core` exposes authenticated account data endpoints:
+
+- `GET /account/export` — exports sanitized user profile, active sessions, and authenticator metadata (`AuthFlows.exportUserData(userId)`).
+- `DELETE /account` — revokes sessions/API keys and deletes the user account (`AuthFlows.deleteUser(userId)`).
+
+## Framework Handlers & Diagnostics
+
+### Express (`toExpressHandler`)
+
+```typescript
+import express from 'express';
+import { createAuth, toExpressHandler } from '@custom-auth/core';
+
+const app = express();
+const auth = createAuth({ /* ... */ });
+
+// Works in both Express 4 and Express 5; preserves multi-value Set-Cookie headers
+app.use('/api/auth', toExpressHandler(auth));
+```
+
+### Node.js `http` (`toNodeHandler`)
+
+```typescript
+import { createServer } from 'node:http';
+import { toNodeHandler } from '@custom-auth/core';
+
+createServer(toNodeHandler(auth)).listen(3001);
+```
+
+### Web Standard (`auth.handleRequest`)
+
+For Next.js App Router, Hono, Cloudflare Workers, Bun, or Deno:
+
+```typescript
+export const GET = (req: Request) => auth.handleRequest(req);
+export const POST = (req: Request) => auth.handleRequest(req);
+```
+
+### Startup Diagnostics (`auth.doctor()` / `validateAuthConfig`)
+
+```typescript
+const report = auth.doctor();
+// report: { ok: boolean, valid: boolean, errors, warnings, info, issues }
+```
+
+## Programmatic Usage (`AuthFlows`)
 
 If you need to trigger authentication logic programmatically (e.g., in a seed script, testing, or custom setup), you can instantiate `AuthFlows` directly:
 
@@ -98,7 +179,7 @@ const flows = new AuthFlows(authConfig);
 const { user, token } = await flows.register(email, password, name);
 
 // Login a user
-const result = await flows.login(email, password); // returns user/token or MFA required temp token
+const result = await flows.login(email, password); // returns { user, token } or { mfaRequired: true, tempToken }
 
 // Request password reset
 await flows.requestPasswordReset(email, 'https://yourapp.com/reset-password');
@@ -110,13 +191,17 @@ await flows.resetPassword(token, email, newPassword);
 await flows.requestMagicLink(email, 'https://yourapp.com/api/auth/magic-link/verify');
 
 // Verify magic link
-const { user, token: sessionToken } = await flows.verifyMagicLink(token, email);
+const { user: magicUser, token: sessionToken } = await flows.verifyMagicLink(token, email);
 
 // Request Email OTP (One-Time Password)
 await flows.requestOtp(email);
 
 // Verify Email OTP
 const { user: otpUser, token: otpSessionToken } = await flows.verifyOtp(email, code);
+
+// MFA (TOTP): setup -> enable -> verify
+const { qrCodeUrl } = await flows.setupMfa(user.id);
+await flows.enableMfa(user.id, totpCode); // secret is optional (3-arg legacy form also supported)
 ```
 
 

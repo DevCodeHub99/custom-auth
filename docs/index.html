@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@custom-auth Docs — Learn Authentication Step by Step</title>
+  <meta name="description" content="Official @custom-auth v1.1.0 documentation: quickstarts, passwords, sessions, magic links, OTP, TOTP MFA, Passkeys, OAuth/OIDC PKCE, React hooks, and Next.js Edge middleware." />
+  <meta name="theme-color" content="#087ea4" />
+
+  <!-- Open Graph / Social Sharing for GitHub Pages -->
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="@custom-auth Docs — Modern TypeScript Authentication" />
+  <meta property="og:description" content="Zero lock-in TypeScript auth engine for Next.js, Express, Node, Prisma, Drizzle, and Mongoose. Real examples for every feature." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="@custom-auth v1.1.0 Documentation" />
+  <meta name="twitter:description" content="Interactive guide covering credentials, sessions, MFA, passkeys, OAuth/OIDC, scoped API keys, React hooks, and Next.js Edge middleware." />
+
+  <!-- Inline SVG Favicon (prevents 404 on GitHub Pages) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23087ea4'/%3E%3Cpath d='M32 14a10 10 0 0 0-10 10v5h-3a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h26a3 3 0 0 0 3-3V32a3 3 0 0 0-3-3h-3v-5a10 10 0 0 0-10-10zm-5 15v-5a5 5 0 0 1 10 0v5H27z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "@custom-auth v1.1.0 Documentation & Interactive Guide",
+    "description": "Learn @custom-auth step by step with real production implementations for Next.js, Express, Node.js, Prisma, Drizzle, Mongoose, and React.",
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f6f7f9;
+      --bg-card: #f8fafc;
+      --text: #23272f;
+      --text-strong: #0f172a;
+      --text-muted: #525866;
+      --border: #e5e7eb;
+      --brand: #087ea4;
+      --brand-soft: #e6f7ff;
+      --brand-text: #ffffff;
+      --green: #047857;
+      --green-soft: #ecfdf5;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --code-bg: #161b22;
+      --code-header: #1f242c;
+      --code-text: #e6edf3;
+      --tok-kw: #ff7b72;
+      --tok-str: #a5d6ff;
+      --tok-cm: #8b949e;
+      --tok-fn: #d2a8ff;
+      --tok-num: #79c0ff;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #1b1f27;
+      --bg-subtle: #23272f;
+      --bg-card: #232834;
+      --text: #e6e8ec;
+      --text-strong: #ffffff;
+      --text-muted: #99a1b3;
+      --border: #343a46;
+      --brand: #58c4dc;
+      --brand-soft: rgba(88, 196, 220, 0.14);
+      --brand-text: #1b1f27;
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.12);
+      --code-bg: #11141a;
+      --code-header: #181c24;
+      --code-text: #e6edf3;
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+    body.drawer-open { overflow: hidden; }
+
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 200;
+      background: var(--brand); color: var(--brand-text);
+      padding: 10px 16px; border-radius: 8px; font-weight: 700;
+    }
+    .skip-link:focus { left: 16px; }
+
+    /* Top Header */
+    header.navbar {
+      position: sticky; top: 0; z-index: 60; height: 60px;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; gap: 14px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 12px; }
+    .menu-btn {
+      display: none; align-items: center; justify-content: center;
+      width: 40px; height: 40px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text); cursor: pointer;
+    }
+    .brand-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 1.05rem; color: var(--text-strong);
+    }
+    .brand-link:hover { text-decoration: none; }
+    .version-pill {
+      font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--brand-soft); color: var(--brand);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .search-wrap { position: relative; }
+    .search-box {
+      width: 240px; padding: 7px 36px 7px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-subtle);
+      color: var(--text); font-size: 0.88rem;
+    }
+    .kbd-hint {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 0.72rem; color: var(--text-muted); border: 1px solid var(--border);
+      padding: 0 5px; border-radius: 4px; pointer-events: none;
+    }
+    .icon-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+
+    /* 3-Column React.dev Grid */
+    .docs-shell {
+      max-width: 1440px; margin: 0 auto;
+      display: grid; grid-template-columns: 270px minmax(0, 1fr) 220px; gap: 24px;
+      padding: 0 20px;
+    }
+
+    aside.left-nav {
+      position: sticky; top: 60px; height: calc(100vh - 60px);
+      overflow-y: auto; padding: 20px 8px 40px 0;
+      border-right: 1px solid var(--border);
+    }
+    .nav-section { margin-bottom: 18px; }
+    .nav-section-title {
+      font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted); padding: 4px 12px; margin: 0 0 4px;
+    }
+    .sidebar-link {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; min-height: 36px; border-radius: 8px;
+      color: var(--text); font-size: 0.9rem; font-weight: 500;
+    }
+    .sidebar-link:hover { background: var(--bg-subtle); text-decoration: none; }
+    .sidebar-link.active {
+      background: var(--brand-soft); color: var(--brand); font-weight: 700;
+    }
+
+    aside.right-toc {
+      position: sticky; top: 80px; align-self: start; padding: 12px 0;
+      max-height: calc(100vh - 100px); overflow-y: auto;
+    }
+    .toc-title {
+      font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted); margin: 0 0 10px 10px;
+    }
+    .toc-link {
+      display: block; padding: 5px 10px; font-size: 0.84rem;
+      color: var(--text-muted); border-left: 2px solid transparent;
+    }
+    .toc-link:hover { color: var(--text-strong); text-decoration: none; }
+    .toc-link.active { color: var(--brand); border-left-color: var(--brand); font-weight: 700; }
+
+    /* Main Content Column */
+    main.content {
+      max-width: 780px; width: 100%; margin: 0 auto; padding: 28px 0 64px;
+    }
+
+    .crumb { font-size: 0.8rem; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.05em; }
+    h1 { font-size: clamp(1.9rem, 3.2vw, 2.5rem); color: var(--text-strong); margin: 6px 0 12px; line-height: 1.2; }
+    .lead { font-size: 1.12rem; color: var(--text-muted); margin: 0 0 24px; }
+
+    /* React.dev "You will learn" Box */
+    .learn-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 24px; margin: 0 0 32px; box-shadow: var(--shadow-sm);
+    }
+    .learn-box h2 { margin: 0 0 10px; font-size: 1.05rem; color: var(--text-strong); }
+    .learn-box ul { margin: 0; padding-left: 20px; }
+    .learn-box li { margin: 4px 0; }
+
+    article.topic {
+      padding: 24px 0 28px;
+      border-top: 1px solid var(--border);
+    }
+    article.topic.is-hidden { display: none; }
+    article.topic h2 {
+      margin: 0 0 12px; font-size: 1.48rem; color: var(--text-strong);
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .tag.sec { background: var(--green-soft); color: var(--green); border-color: transparent; }
+
+    /* What / Use-Case / Real Implementation Grid */
+    .explain-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 16px;
+    }
+    @media (max-width: 640px) { .explain-grid { grid-template-columns: 1fr; } }
+    .explain-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 13px 15px;
+    }
+    .explain-label {
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--brand); margin-bottom: 4px;
+    }
+    .explain-card.usecase .explain-label { color: var(--green); }
+    .explain-card p { margin: 0; font-size: 0.94rem; }
+
+    /* Callouts */
+    .note {
+      border-radius: var(--radius); padding: 15px 18px; margin: 16px 0;
+      border-left: 4px solid var(--brand); background: var(--brand-soft);
+    }
+    .note.tip { border-left-color: var(--green); background: var(--green-soft); }
+    .note.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .note.danger { border-left-color: var(--rose); background: var(--rose-soft); }
+    .note-title { font-weight: 800; font-size: 0.88rem; margin-bottom: 4px; color: var(--text-strong); }
+
+    /* Code Windows with Filename Header & Copy */
+    .code-card {
+      border-radius: var(--radius); overflow: hidden; margin: 14px 0;
+      border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    }
+    .code-head {
+      background: var(--code-header); color: #9ca3af;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 14px; font-size: 0.78rem; font-family: var(--font-mono);
+    }
+    .copy-btn {
+      background: #2b323d; color: #f3f4f6; border: 1px solid #444c56;
+      border-radius: 6px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .copy-btn:hover { background: #3b4453; }
+    pre {
+      margin: 0; background: var(--code-bg); color: var(--code-text);
+      padding: 15px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.55;
+    }
+    code { font-family: var(--font-mono); font-size: 0.88em; }
+    p code, li code, td code {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 5px;
+    }
+    .tk-kw { color: var(--tok-kw); }
+    .tk-str { color: var(--tok-str); }
+    .tk-cm { color: var(--tok-cm); font-style: italic; }
+    .tk-fn { color: var(--tok-fn); }
+    .tk-num { color: var(--tok-num); }
+
+    /* Accessible Tabs */
+    .tabs { margin: 14px 0; }
+    .tablist {
+      display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border);
+    }
+    .tablist button[role="tab"] {
+      position: relative; background: transparent; border: none; color: var(--text-muted);
+      padding: 10px 14px; font-weight: 700; cursor: pointer; font-size: 0.88rem; white-space: nowrap;
+    }
+    .tablist button[role="tab"][aria-selected="true"] { color: var(--brand); }
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--brand);
+    }
+
+    /* Interactive Stack Configurator */
+    .builder-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 12px 0;
+    }
+    .builder-grid label { display: block; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
+    .builder-grid select {
+      width: 100%; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.86rem;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+    th { background: var(--bg-subtle); color: var(--text-strong); font-weight: 700; }
+
+    /* Mobile Drawer */
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 80;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    @media (max-width: 1180px) {
+      .docs-shell { grid-template-columns: 250px minmax(0, 1fr); }
+      aside.right-toc { display: none; }
+    }
+    @media (max-width: 860px) {
+      .docs-shell { grid-template-columns: 1fr; }
+      .menu-btn { display: inline-flex; }
+      .search-box { width: 150px; }
+      .kbd-hint { display: none; }
+      aside.left-nav {
+        position: fixed; left: 0; top: 0; bottom: 0; width: 280px; height: 100vh;
+        background: var(--bg); z-index: 90; padding: 20px 14px;
+        transform: translateX(-100%); transition: transform 0.2s ease;
+        border-right: 1px solid var(--border);
+      }
+      aside.left-nav.open { transform: translateX(0); }
+      .sidebar-link { min-height: 44px; }
+    }
+
+    footer.doc-footer {
+      border-top: 1px solid var(--border); padding: 24px 0; margin-top: 32px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 0.88rem; color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="navbar">
+    <div class="nav-left">
+      <button id="menuToggle" class="menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="leftSidebar">
+        &#9776;
+      </button>
+      <a class="brand-link" href="#top">
+        <span>@custom-auth</span>
+        <span class="version-pill">v1.1.0</span>
+      </a>
+    </div>
+    <div class="nav-right">
+      <div class="search-wrap">
+        <input id="docSearch" class="search-box" type="search" placeholder="Search docs..." aria-label="Search documentation" />
+        <span class="kbd-hint">/</span>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+  <div class="docs-shell" id="top">
+    <aside id="leftSidebar" class="left-nav" aria-label="Documentation chapters">
+      <div class="nav-section">
+        <p class="nav-section-title">Get Started</p>
+        <a class="sidebar-link active" href="#quick-start">Quick Start</a>
+        <a class="sidebar-link" href="#stack-builder">Interactive Setup</a>
+        <a class="sidebar-link" href="#sessions-model">How Sessions Work</a>
+      </div>
+      <div class="nav-section">
+        <p class="nav-section-title">Auth Flows</p>
+        <a class="sidebar-link" href="#passwords">Email &amp; Password</a>
+        <a class="sidebar-link" href="#passwordless">Magic Link &amp; OTP</a>
+        <a class="sidebar-link" href="#mfa-totp">TOTP Two-Factor</a>
+        <a class="sidebar-link" href="#passkeys">Passkeys (WebAuthn)</a>
+        <a class="sidebar-link" href="#oauth-oidc">Google, GitHub &amp; OIDC</a>
+        <a class="sidebar-link" href="#profile-gdpr">Profile &amp; GDPR</a>
+      </div>
+      <div class="nav-section">
+        <p class="nav-section-title">Data &amp; Plugins</p>
+        <a class="sidebar-link" href="#db-adapters">Prisma, Drizzle &amp; Mongo</a>
+        <a class="sidebar-link" href="#email-adapters">Resend &amp; Nodemailer</a>
+        <a class="sidebar-link" href="#plugins">Sessions, Audit &amp; API Keys</a>
+        <a class="sidebar-link" href="#rbac">Role-Based Access (RBAC)</a>
+      </div>
+      <div class="nav-section">
+        <p class="nav-section-title">React, Next.js &amp; Ops</p>
+        <a class="sidebar-link" href="#react-hooks">React Hooks &amp; Client</a>
+        <a class="sidebar-link" href="#nextjs-edge">Next.js Edge Middleware</a>
+        <a class="sidebar-link" href="#rate-limit">Rate Limiting &amp; Doctor</a>
+        <a class="sidebar-link" href="#reference">Routes &amp; Errors API</a>
+      </div>
+    </aside>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <p class="crumb">Learn @custom-auth</p>
+      <h1>Build Your Own Auth, Without Lock-In</h1>
+      <p class="lead">
+        <code>@custom-auth</code> gives you a Web-standard auth engine (<code>Request</code> &rarr; <code>Response</code>)
+        that runs on Next.js, Express, Node.js, or Edge runtimes using your existing database and email provider.
+      </p>
+
+      <div class="learn-box">
+        <h2>You will learn</h2>
+        <ul>
+          <li>How to boot zero-config local auth in 3 lines and harden it for production</li>
+          <li>How every auth flow works (Passwords, Magic Link, OTP, MFA, Passkeys, OAuth/OIDC) with real code</li>
+          <li>How to wire Prisma, Drizzle, Mongoose, Resend, React hooks, and Next.js Edge middleware</li>
+        </ul>
+      </div>
+
+      <!-- QUICK START -->
+      <article class="topic" id="quick-start" data-toc="Quick Start">
+        <h2>Quick Start <span class="tag sec">Zero Config</span></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p><code>createDevAuth()</code> boots an in-memory auth server instantly; <code>createProductionAuth()</code> locks down secrets, verified emails, and persistent DBs.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Prototype locally in 10 seconds with <code>createDevAuth()</code>, then deploy safely with <code>createProductionAuth()</code>.</p>
+          </div>
+        </div>
+
+        <div class="tabs" data-tabs>
+          <div class="tablist" role="tablist" aria-label="Quick start runtimes">
+            <button type="button" role="tab" aria-selected="true">Instant Dev</button>
+            <button type="button" role="tab" aria-selected="false">Next.js App Router</button>
+            <button type="button" role="tab" aria-selected="false">Express.js</button>
+          </div>
+          <div role="tabpanel" tabindex="0">
+            <div class="code-card">
+              <div class="code-head"><span>server.ts</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code class="lang-ts">import http from 'node:http';
+import { createDevAuth, toNodeHandler } from '@custom-auth/core';
+
+// Refuses to run if NODE_ENV === 'production'
+const auth = createDevAuth();
+
+http.createServer((req, res) =&gt; {
+  if (req.url?.startsWith('/api/auth')) return toNodeHandler(auth)(req, res);
+  res.writeHead(200).end('App running');
+}).listen(3000);</code></pre>
+            </div>
+          </div>
+          <div role="tabpanel" hidden tabindex="0">
+            <div class="code-card">
+              <div class="code-head"><span>app/api/auth/[...auth]/route.ts</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code class="lang-ts">import { createProductionAuth } from '@custom-auth/core';
+import { PrismaAdapter } from '@custom-auth/prisma';
+import { ResendEmailAdapter } from '@custom-auth/adapter-resend';
+import { prisma } from '@/lib/prisma';
+
+export const auth = createProductionAuth({
+  secret: process.env.AUTH_SECRET!,
+  appUrl: process.env.NEXT_PUBLIC_APP_URL!,
+  adapter: new PrismaAdapter(prisma),
+  emailAdapter: new ResendEmailAdapter({
+    apiKey: process.env.RESEND_API_KEY!,
+    from: 'Auth &lt;no-reply@myapp.com&gt;',
+  }),
+});
+
+export const GET = (req: Request) =&gt; auth.handleRequest(req);
+export const POST = (req: Request) =&gt; auth.handleRequest(req);
+export const DELETE = (req: Request) =&gt; auth.handleRequest(req);</code></pre>
+            </div>
+          </div>
+          <div role="tabpanel" hidden tabindex="0">
+            <div class="code-card">
+              <div class="code-head"><span>src/index.ts</span><button class="copy-btn" type="button">Copy</button></div>
+              <pre><code class="lang-ts">import express from 'express';
+import { createAuth, toExpressHandler, MemoryAdapter, ConsoleEmailAdapter } from '@custom-auth/core';
+
+const app = express();
+const auth = createAuth({
+  secret: process.env.AUTH_SECRET!,
+  appUrl: 'http://localhost:4000',
+  adapter: new MemoryAdapter(),
+  emailAdapter: process.env.NODE_ENV !== 'production' ? new ConsoleEmailAdapter() : undefined,
+});
+
+app.use('/api/auth', toExpressHandler(auth));
+app.listen(4000);</code></pre>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- STACK BUILDER -->
+      <article class="topic" id="stack-builder" data-toc="Interactive Setup">
+        <h2>Interactive Stack Builder <span class="tag">Generator</span></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Generates an exact, copy-ready <code>auth.ts</code> configuration tailored to your runtime, ORM, and email provider.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Skip reading 4 package READMEs when wiring a new repository — pick your stack and copy.</p>
+          </div>
+        </div>
+
+        <div class="builder-grid">
+          <div>
+            <label for="bRuntime">Runtime</label>
+            <select id="bRuntime">
+              <option value="nextjs">Next.js App Router</option>
+              <option value="express">Express.js</option>
+              <option value="node">Node.js HTTP</option>
+            </select>
+          </div>
+          <div>
+            <label for="bDb">Database</label>
+            <select id="bDb">
+              <option value="prisma">PrismaAdapter</option>
+              <option value="drizzle">DrizzleAdapter</option>
+              <option value="mongoose">MongooseAdapter</option>
+              <option value="memory">MemoryAdapter (Dev)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bEmail">Email</label>
+            <select id="bEmail">
+              <option value="resend">ResendEmailAdapter</option>
+              <option value="nodemailer">SmtpEmailAdapter</option>
+              <option value="console">ConsoleEmailAdapter (Dev)</option>
+            </select>
+          </div>
+          <div>
+            <label for="bPlugins">Plugins</label>
+            <select id="bPlugins">
+              <option value="all">Sessions + Audit + API Keys</option>
+              <option value="sessions">Sessions + Audit</option>
+              <option value="none">Core Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head"><span>Generated auth setup</span><button class="copy-btn" type="button" data-copy-target="builderOut">Copy</button></div>
+          <pre><code id="builderOut"></code></pre>
+        </div>
+      </article>
+
+      <!-- SESSIONS MODEL -->
+      <article class="topic" id="sessions-model" data-toc="How Sessions Work">
+        <h2>How Dual-Layer Sessions Work <span class="tag sec">Architecture</span></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Every sign-in writes a session row (<code>jti</code>) in your DB and signs an <code>HS256</code> JWT inside an <code>HttpOnly</code> cookie.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Edge routes verify the JWT fast, while logout, password changes, and device revocation kill the session immediately.</p>
+          </div>
+        </div>
+        <div class="note tip">
+          <div class="note-title">Cookie-First + CSRF Protection</div>
+          Browser mutations (<code>POST</code>, <code>DELETE</code>) require <code>X-CSRF-Protection: 1</code> and a trusted <code>Origin</code>. Non-browser API clients can authenticate with <code>Authorization: Bearer &lt;token&gt;</code>.
+        </div>
+      </article>
+
+      <!-- EMAIL & PASSWORD -->
+      <article class="topic" id="passwords" data-toc="Email & Password">
+        <h2>Email &amp; Password Auth</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Bcrypt password hashing (8-72 chars), dummy-hash timing-oracle defense, and SHA-256 single-use verification tokens.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Traditional SaaS sign-up requiring verified email ownership before allowing password login.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>Client sign-up &amp; verification config</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">// Server config: auto-derives verifyEmailUrl &amp; resetPasswordUrl from appUrl
+const auth = createAuth({
+  appUrl: 'https://myapp.com',
+  emailVerification: true,
+  requireVerifiedEmail: true,
+  bcrypt: { rounds: 10 },
+  adapter: new PrismaAdapter(prisma),
+  emailAdapter,
+});
+
+// Client call:
+await fetch('/api/auth/register', {
+  method: 'POST',
+  credentials: 'include',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
+  body: JSON.stringify({ email: 'ada@myapp.com', password: 'CorrectHorse!99', name: 'Ada' }),
+});</code></pre>
+        </div>
+      </article>
+
+      <!-- PASSWORDLESS -->
+      <article class="topic" id="passwordless" data-toc="Magic Link & OTP">
+        <h2>Magic Link &amp; Email OTP</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>One-click email links and 6-digit OTP codes scoped per email address with a 5-attempt lockout.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Passwordless B2B onboarding where users sign in from email without remembering passwords.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>otp-login.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">// 1. Send 6-digit code
+await fetch('/api/auth/otp', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
+  body: JSON.stringify({ email: 'ada@myapp.com' }),
+});
+
+// 2. Verify code (enforces MFA automatically if user has 2FA enabled)
+const res = await fetch('/api/auth/otp/verify', {
+  method: 'POST',
+  credentials: 'include',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
+  body: JSON.stringify({ email: 'ada@myapp.com', code: '482910' }),
+});</code></pre>
+        </div>
+      </article>
+
+      <!-- MFA TOTP -->
+      <article class="topic" id="mfa-totp" data-toc="TOTP Two-Factor">
+        <h2>TOTP Two-Factor (2FA) <span class="tag sec">AES-256-GCM</span></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Authenticator-app 2FA with encrypted secrets at rest, key-rotation fallbacks, and an overwrite guard when 2FA is active.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Admin dashboards and financial apps requiring a 6-digit authenticator code after password/OTP login.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>auth.ts (key rotation + MFA verify)</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">// Rotate MFA encryption keys without locking out existing users:
+const auth = createProductionAuth({
+  secret: process.env.AUTH_SECRET!,
+  encryptionSecret: process.env.MFA_KEY_V2!,
+  fallbackSecrets: [process.env.MFA_KEY_V1!],
+  appUrl: 'https://myapp.com',
+  adapter,
+  emailAdapter,
+});
+
+// When /login returns { mfaRequired: true, tempToken }:
+await fetch('/api/auth/mfa/verify', {
+  method: 'POST',
+  credentials: 'include',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
+  body: JSON.stringify({ tempToken, code: '123456' }),
+});</code></pre>
+        </div>
+      </article>
+
+      <!-- PASSKEYS -->
+      <article class="topic" id="passkeys" data-toc="Passkeys (WebAuthn)">
+        <h2>Passkeys (WebAuthn)</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Face ID, Touch ID, and security-key login backed by <code>@simplewebauthn/server</code> with monotonic counters.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Phishing-resistant 1-tap biometric login and browser autofill (Conditional UI).</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>PasskeyButton.tsx</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">// Server: just set `webauthn: true` when `appUrl` is configured!
+// Client:
+import { usePasskeys } from '@custom-auth/react';
+
+export function PasskeyButton() {
+  const { loginWithPasskey, isLoading, error } = usePasskeys();
+  return (
+    &lt;button onClick={() =&gt; loginWithPasskey(undefined, { useBrowserAutofill: false })} disabled={isLoading}&gt;
+      {error ? error : 'Sign in with Passkey'}
+    &lt;/button&gt;
+  );
+}</code></pre>
+        </div>
+      </article>
+
+      <!-- OAUTH & OIDC -->
+      <article class="topic" id="oauth-oidc" data-toc="Google, GitHub & OIDC">
+        <h2>Google, GitHub &amp; Enterprise OIDC <span class="tag sec">PKCE S256</span></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Built-in OAuth 2.0 providers plus generic OIDC with discovery, PKCE <code>S256</code>, strict <code>email_verified === true</code>, and SSRF protection.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>"Continue with Google/GitHub" for consumers, or Okta/Auth0/Keycloak SSO for enterprise tenants.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>providers.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">import { google, github, oidc } from '@custom-auth/core';
+
+providers: [
+  google({ clientId: process.env.GOOGLE_ID!, clientSecret: process.env.GOOGLE_SECRET!, timeoutMs: 10_000 }),
+  github({ clientId: process.env.GITHUB_ID!, clientSecret: process.env.GITHUB_SECRET! }),
+  oidc({
+    id: 'okta',
+    issuer: 'https://corp.okta.com/oauth2/default',
+    clientId: process.env.OKTA_CLIENT_ID!,
+    pkce: true,
+  }),
+]</code></pre>
+        </div>
+      </article>
+
+      <!-- PROFILE & GDPR -->
+      <article class="topic" id="profile-gdpr" data-toc="Profile & GDPR">
+        <h2>Profile Safety &amp; GDPR Export / Erasure</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Profile email changes reset <code>emailVerified: false</code> and revoke sessions; <code>/account/export</code> and <code>DELETE /account</code> handle GDPR.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>EU/CCPA user privacy settings ("Download my data" and "Delete my account" with cascading DB/key cleanup).</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>gdpr-actions.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">// Export user profile, sessions, and passkeys (secrets stripped)
+const data = await fetch('/api/auth/account/export', { credentials: 'include' }).then(r =&gt; r.json());
+
+// Cascade-delete user, sessions, tokens, authenticators, and API keys
+await fetch('/api/auth/account', {
+  method: 'DELETE',
+  credentials: 'include',
+  headers: { 'X-CSRF-Protection': '1' },
+});</code></pre>
+        </div>
+      </article>
+
+      <!-- DB ADAPTERS -->
+      <article class="topic" id="db-adapters" data-toc="Prisma, Drizzle & Mongo">
+        <h2>Database Adapters (Prisma, Drizzle, Mongoose)</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Thin adapters over your own ORM with indexed <code>Session</code>/<code>VerificationToken</code>/<code>Authenticator</code> schemas and case-insensitive emails.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Keep auth tables inside your existing Postgres, MySQL, SQLite, or MongoDB database alongside business data.</p>
+          </div>
+        </div>
+        <div class="note warn">
+          <div class="note-title">Upgrading a Live Database from 1.x?</div>
+          In <strong>PostgreSQL</strong>, run <code>CREATE INDEX CONCURRENTLY</code> for the new indexes. In <strong>MongoDB</strong>, run <code>db.verificationtokens.dropIndex('token_1')</code> before syncing the compound <code>{ token: 1, type: 1 }</code> index.
+        </div>
+      </article>
+
+      <!-- EMAIL ADAPTERS -->
+      <article class="topic" id="email-adapters" data-toc="Resend & Nodemailer">
+        <h2>Email Adapters (Resend &amp; Nodemailer)</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>HTML-escaped, WCAG AA contrast transactional emails via Resend REST API (Edge-safe) or Nodemailer SMTP presets.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Use <code>ResendEmailAdapter</code> on Edge/Cloudflare Workers, or <code>SmtpEmailAdapter</code> with Brevo/SES/Zoho/Gmail in Node.js.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>email.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">import { SmtpEmailAdapter } from '@custom-auth/adapter-nodemailer';
+
+const emailAdapter = new SmtpEmailAdapter({
+  preset: 'brevo', // 'gmail' | 'brevo' | 'zoho' | 'ses'
+  user: process.env.SMTP_USER!,
+  pass: process.env.SMTP_PASS!,
+  from: 'Auth &lt;no-reply@myapp.com&gt;',
+});</code></pre>
+        </div>
+      </article>
+
+      <!-- PLUGINS -->
+      <article class="topic" id="plugins" data-toc="Sessions, Audit & API Keys">
+        <h2>Plugins: Sessions, Audit Logs &amp; API Keys <span class="tag sec">AI-Safe</span></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Composable plugins adding device session management, PII-masked audit logs, and scoped <code>ca_live_*</code> API keys.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Give users a "Log out other devices" screen and mint least-privilege API keys for CI runners or AI agents.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>plugins.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">import { sessionsPlugin, auditLogPlugin, apiKeysPlugin, verifyApiKey } from '@custom-auth/core';
+
+const keysPlugin = apiKeysPlugin({
+  allowedScopes: ['read:docs', 'write:builds'],
+  maxExpiresInDays: 90,
+  maxKeysPerUser: 10,
+});
+
+// Inside auth config:
+plugins: [sessionsPlugin(), auditLogPlugin({ piiMode: 'masked' }), keysPlugin]
+
+// Verify an agent/machine Bearer token in your API route:
+const keyRecord = await verifyApiKey(keysPlugin.store, bearerToken, ['read:docs']);</code></pre>
+        </div>
+      </article>
+
+      <!-- RBAC -->
+      <article class="topic" id="rbac" data-toc="Role-Based Access (RBAC)">
+        <h2>Role-Based Access Control (<code>RBACManager</code>)</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Zero-dependency permission checker supporting hierarchical role inheritance with cycle detection.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Let <code>admin</code> inherit <code>editor</code> &rarr; <code>viewer</code> permissions cleanly without repeating strings.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>rbac.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">import { RBACManager } from '@custom-auth/core';
+
+const rbac = new RBACManager({
+  roles: {
+    viewer: { permissions: ['posts:read'] },
+    editor: { permissions: ['posts:write'], inherits: ['viewer'] },
+    admin:  { permissions: ['users:manage'], inherits: ['editor'] },
+  },
+});
+
+if (!rbac.hasPermission(session.user, 'posts:write')) {
+  return new Response('Forbidden', { status: 403 });
+}</code></pre>
+        </div>
+      </article>
+
+      <!-- REACT HOOKS -->
+      <article class="topic" id="react-hooks" data-toc="React Hooks & Client">
+        <h2>React Hooks &amp; <code>useAuthClient()</code></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p><code>'use client';</code> hooks with cookie credentials, auto CSRF header, silent refresh, and <code>clearError()</code>/<code>reset()</code> helpers.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Build accessible sign-in, 2FA, passkey, and session-revocation screens in React or Next.js App Router.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>LoginForm.tsx</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">'use client';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, useSignIn } from '@custom-auth/react';
+
+export function LoginForm() {
+  const { signIn, isLoading, error, clearError } = useSignIn();
+
+  async function onSubmit(e: React.FormEvent&lt;HTMLFormElement&gt;) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const result = await signIn(String(form.get('email')), String(form.get('password')));
+    if (!result.ok &amp;&amp; result.mfaRequired) {
+      // Prompt for 6-digit TOTP using result.tempToken
+    }
+  }
+
+  return (
+    &lt;form onSubmit={onSubmit}&gt;
+      {error &amp;&amp; &lt;p role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;input name="email" type="email" autoComplete="email" required onChange={clearError} /&gt;
+      &lt;input name="password" type="password" minLength={MIN_PASSWORD_LENGTH} maxLength={MAX_PASSWORD_LENGTH} required /&gt;
+      &lt;button type="submit" disabled={isLoading}&gt;Sign in&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+        </div>
+      </article>
+
+      <!-- NEXTJS EDGE -->
+      <article class="topic" id="nextjs-edge" data-toc="Next.js Edge Middleware">
+        <h2>Next.js Edge Middleware &amp; Server Helpers</h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Zero-Node Edge helpers pinning <code>HS256</code> JWT verification, path <code>matcher</code> filtering, and revocation hooks.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Redirect unauthenticated users from <code>/dashboard/*</code> at the Edge and read <code>getServerSession()</code> in Server Components.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>middleware.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">import { withAuth } from '@custom-auth/nextjs';
+
+export default withAuth({
+  secret: process.env.AUTH_SECRET!,
+  loginUrl: '/login',
+  publicPaths: ['/', '/login', '/api/auth'],
+  matcher: ['/dashboard/:path*', '/api/private/:path*'],
+});</code></pre>
+        </div>
+      </article>
+
+      <!-- RATE LIMIT & DOCTOR -->
+      <article class="topic" id="rate-limit" data-toc="Rate Limiting & Doctor">
+        <h2>Rate Limiting &amp; <code>auth.doctor()</code></h2>
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-label">What is it?</div>
+            <p>Distributed Redis limiters (Upstash HTTP or <code>ioredis</code>/<code>node-redis</code>) plus startup config diagnostics.</p>
+          </div>
+          <div class="explain-card usecase">
+            <div class="explain-label">Real Use Case</div>
+            <p>Stop brute-force login/OTP attacks across serverless instances and catch weak secrets in CI before deploy.</p>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>rate-limit.ts</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-ts">import { HttpRedisRateLimitStore, RateLimiter } from '@custom-auth/core';
+
+const rateLimiter = new RateLimiter(
+  new HttpRedisRateLimitStore({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  })
+);
+
+const diag = auth.doctor();
+if (!diag.ok) throw new Error(diag.errors.map(e =&gt; e.code).join(', '));</code></pre>
+        </div>
+      </article>
+
+      <!-- REFERENCE -->
+      <article class="topic" id="reference" data-toc="Routes & Errors API">
+        <h2>HTTP Routes &amp; Typed Errors Reference</h2>
+        <table>
+          <thead><tr><th>Endpoint (under <code>basePath</code>)</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST /register</code>, <code>/login</code>, <code>/logout</code>, <code>/refresh</code>, <code>GET /session</code></td><td>Credentials auth &amp; dual-layer session lifecycle</td></tr>
+            <tr><td><code>GET /verify-email</code>, <code>POST /forgot-password</code>, <code>POST /reset-password</code></td><td>Email verification &amp; reset (revokes active sessions)</td></tr>
+            <tr><td><code>POST /password/update</code>, <code>/profile/update</code>, <code>GET /account/export</code>, <code>DELETE /account</code></td><td>Authenticated account management &amp; GDPR erasure</td></tr>
+            <tr><td><code>POST /magic-link</code>, <code>GET /magic-link/verify</code>, <code>POST /otp</code>, <code>/otp/verify</code></td><td>Passwordless sign-in flows</td></tr>
+            <tr><td><code>POST /mfa/setup</code>, <code>/mfa/enable</code>, <code>/mfa/verify</code>, <code>/mfa/disable</code></td><td>TOTP authenticator 2FA</td></tr>
+            <tr><td><code>POST /webauthn/register/options|verify</code>, <code>/login/options|verify</code></td><td>WebAuthn passkey registration &amp; sign-in</td></tr>
+            <tr><td><code>GET /oauth/:provider</code>, <code>/oauth/:provider/callback</code></td><td>Google, GitHub, and OIDC + PKCE callbacks</td></tr>
+            <tr><td><code>GET|DELETE /sessions</code>, <code>POST|GET|DELETE /api-keys</code></td><td><code>sessionsPlugin()</code> &amp; <code>apiKeysPlugin()</code> endpoints</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <footer class="doc-footer">
+        <span><code>@custom-auth</code> v1.1.0 — MIT License</span>
+        <span>Markdown version: <a href="./TUTORIAL.md">TUTORIAL.md</a></span>
+      </footer>
+    </main>
+
+    <aside class="right-toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <div id="tocList"></div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeBtn');
+      let dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      function applyTheme() {
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        themeBtn.textContent = dark ? 'Light' : 'Dark';
+        themeBtn.setAttribute('aria-pressed', String(dark));
+      }
+      applyTheme();
+      themeBtn.addEventListener('click', () => { dark = !dark; applyTheme(); });
+
+      // Mobile drawer (ARIA, Escape, backdrop, body scroll lock, auto-close on link click)
+      const menuBtn = document.getElementById('menuToggle');
+      const sidebar = document.getElementById('leftSidebar');
+      const backdrop = document.getElementById('drawerBackdrop');
+      function setDrawer(open) {
+        sidebar.classList.toggle('open', open);
+        backdrop.classList.toggle('open', open);
+        document.body.classList.toggle('drawer-open', open);
+        menuBtn.setAttribute('aria-expanded', String(open));
+        backdrop.setAttribute('aria-hidden', String(!open));
+      }
+      menuBtn.addEventListener('click', () => setDrawer(!sidebar.classList.contains('open')));
+      backdrop.addEventListener('click', () => setDrawer(false));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
+      sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setDrawer(false)));
+
+      // Search + '/' keyboard shortcut
+      const searchBox = document.getElementById('docSearch');
+      const topics = Array.from(document.querySelectorAll('article.topic'));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement !== searchBox && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) {
+          e.preventDefault();
+          searchBox.focus();
+        }
+      });
+      searchBox.addEventListener('input', () => {
+        const q = searchBox.value.trim().toLowerCase();
+        for (const t of topics) {
+          t.classList.toggle('is-hidden', Boolean(q) && !t.textContent.toLowerCase().includes(q));
+        }
+      });
+
+      // Right "On this page" TOC + scroll spy
+      const tocList = document.getElementById('tocList');
+      const sidebarLinks = Array.from(sidebar.querySelectorAll('.sidebar-link'));
+      topics.forEach(t => {
+        const a = document.createElement('a');
+        a.className = 'toc-link';
+        a.href = '#' + t.id;
+        a.textContent = t.dataset.toc || t.id;
+        tocList.appendChild(a);
+      });
+      const tocLinks = Array.from(tocList.querySelectorAll('.toc-link'));
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              tocLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+              sidebarLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+            }
+          }
+        }, { rootMargin: '-80px 0px -65% 0px' });
+        topics.forEach(t => io.observe(t));
+      }
+
+      // Accessible tabs (Left/Right/Home/End + click)
+      for (const tabRoot of document.querySelectorAll('[data-tabs]')) {
+        const tabs = Array.from(tabRoot.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(tabRoot.querySelectorAll('[role="tabpanel"]'));
+        function activate(idx) {
+          tabs.forEach((t, i) => {
+            const on = i === idx;
+            t.setAttribute('aria-selected', String(on));
+            t.tabIndex = on ? 0 : -1;
+            if (panels[i]) panels[i].hidden = !on;
+          });
+        }
+        tabs.forEach((tab, idx) => {
+          tab.tabIndex = idx === 0 ? 0 : -1;
+          tab.addEventListener('click', () => activate(idx));
+          tab.addEventListener('keydown', (e) => {
+            let n = idx;
+            if (e.key === 'ArrowRight') n = (idx + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft') n = (idx - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') n = 0;
+            else if (e.key === 'End') n = tabs.length - 1;
+            else return;
+            e.preventDefault();
+            activate(n);
+            tabs[n].focus();
+          });
+        });
+      }
+
+      // Lightweight safe TS/JS syntax highlighter
+      function highlight(codeEl) {
+        const raw = codeEl.textContent || '';
+        const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const re = /(\/\/[^\n]*|'[^'\n]*'|"[^"\n]*"|\b(?:import|from|export|const|let|async|await|return|if|new|throw|function|true|false|undefined|null)\b|\b\d[\d_]*\b)/g;
+        let out = '';
+        let last = 0;
+        for (const m of raw.matchAll(re)) {
+          out += esc(raw.slice(last, m.index));
+          const tok = m[0];
+          if (tok.startsWith('//')) out += '<span class="tk-cm">' + esc(tok) + '</span>';
+          else if (tok.startsWith("'") || tok.startsWith('"')) out += '<span class="tk-str">' + esc(tok) + '</span>';
+          else if (/^\d/.test(tok)) out += '<span class="tk-num">' + esc(tok) + '</span>';
+          else out += '<span class="tk-kw">' + esc(tok) + '</span>';
+          last = m.index + tok.length;
+        }
+        out += esc(raw.slice(last));
+        codeEl.innerHTML = out;
+      }
+      document.querySelectorAll('code.lang-ts').forEach(highlight);
+
+      // Copy buttons
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetId = btn.getAttribute('data-copy-target');
+          const el = targetId ? document.getElementById(targetId) : btn.closest('.code-card').querySelector('code');
+          if (!el) return;
+          try {
+            await navigator.clipboard.writeText(el.textContent || '');
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1300);
+          } catch {
+            btn.textContent = 'Ctrl+C';
+          }
+        });
+      });
+
+      // Stack Builder
+      const bR = document.getElementById('bRuntime');
+      const bD = document.getElementById('bDb');
+      const bE = document.getElementById('bEmail');
+      const bP = document.getElementById('bPlugins');
+      const bOut = document.getElementById('builderOut');
+      function updateBuilder() {
+        const dbImp = {
+          prisma: "import { PrismaAdapter } from '@custom-auth/prisma';",
+          drizzle: "import { DrizzleAdapter } from '@custom-auth/drizzle';\nimport * as schema from '@custom-auth/drizzle/schema';",
+          mongoose: "import { MongooseAdapter } from '@custom-auth/mongoose';",
+          memory: "import { MemoryAdapter } from '@custom-auth/core';",
+        }[bD.value];
+        const emImp = {
+          resend: "import { ResendEmailAdapter } from '@custom-auth/adapter-resend';",
+          nodemailer: "import { SmtpEmailAdapter } from '@custom-auth/adapter-nodemailer';",
+          console: "import { ConsoleEmailAdapter } from '@custom-auth/core';",
+        }[bE.value];
+        const factory = (bD.value === 'memory' || bE.value === 'console') ? 'createAuth' : 'createProductionAuth';
+        const dbNew = {
+          prisma: 'new PrismaAdapter(prisma)',
+          drizzle: 'new DrizzleAdapter({ db, usersTable: schema.usersTable, sessionsTable: schema.sessionsTable, verificationTokensTable: schema.verificationTokensTable, authenticatorsTable: schema.authenticatorsTable })',
+          mongoose: 'new MongooseAdapter({ UserModel, SessionModel, VerificationTokenModel, AuthenticatorModel })',
+          memory: 'new MemoryAdapter()',
+        }[bD.value];
+        const emNew = {
+          resend: "new ResendEmailAdapter({ apiKey: process.env.RESEND_API_KEY!, from: 'auth@myapp.com' })",
+          nodemailer: "new SmtpEmailAdapter({ preset: 'brevo', user: process.env.SMTP_USER!, pass: process.env.SMTP_PASS!, from: 'auth@myapp.com' })",
+          console: 'new ConsoleEmailAdapter()',
+        }[bE.value];
+        const plug = bP.value === 'all'
+          ? '[sessionsPlugin(), auditLogPlugin({ piiMode: "masked" }), apiKeysPlugin({ allowedScopes: ["read:docs"], maxExpiresInDays: 90 })]'
+          : bP.value === 'sessions'
+          ? '[sessionsPlugin(), auditLogPlugin({ piiMode: "masked" })]'
+          : '[]';
+        const mount = bR.value === 'nextjs'
+          ? '\nexport const GET = (req: Request) => auth.handleRequest(req);\nexport const POST = (req: Request) => auth.handleRequest(req);'
+          : bR.value === 'express'
+          ? "\napp.use('/api/auth', toExpressHandler(auth));"
+          : '\nhttp.createServer(toNodeHandler(auth)).listen(3000);';
+
+        bOut.textContent = `import { ${factory}, sessionsPlugin, auditLogPlugin, apiKeysPlugin } from '@custom-auth/core';\n${dbImp}\n${emImp}\n\nexport const auth = ${factory}({\n  secret: process.env.AUTH_SECRET!,\n  appUrl: process.env.APP_URL ?? 'https://myapp.com',\n  adapter: ${dbNew},\n  emailAdapter: ${emNew},\n  plugins: ${plug},\n});${mount}`;
+        highlight(bOut);
+      }
+      [bR, bD, bE, bP].forEach(s => s.addEventListener('change', updateBuilder));
+      updateBuilder();
+    })();
+  </script>
+</body>
+</html>

@@ -22,7 +22,7 @@ Zoho, Brevo, Mailgun, Postmark, Outlook, Office 365, AWS SES, Yahoo, or your own
 mail server. Built on [Nodemailer](https://nodemailer.com).
 
 > **Choosing between SMTP and Resend?**
-> See [EMAIL_ADAPTERS.md](../../../EMAIL_ADAPTERS.md) for a full comparison.
+> See the [Email Adapters comparison](../../../README.md#email-adapters) in the main repository README.
 
 ---
 
@@ -135,9 +135,11 @@ await emailAdapter.verify(); // throws if SMTP connection fails
 
 ## Custom Templates
 
-Override any or all templates — partial override, rest use defaults:
+Built-in default templates automatically HTML-escape interpolated `url` and `code` values. When supplying custom HTML templates, you can import `escapeHtml` from `@custom-auth/adapter-nodemailer`:
 
 ```ts
+import { SmtpEmailAdapter, smtpPresets, escapeHtml } from '@custom-auth/adapter-nodemailer';
+
 new SmtpEmailAdapter({
   ...smtpPresets.brevo,
   auth: { user: '...', pass: '...' },
@@ -145,15 +147,15 @@ new SmtpEmailAdapter({
   templates: {
     magicLink: (email, url) => ({
       subject: `Your sign-in link for ${email}`,
-      html: `<a href="${url}">Sign in now →</a>`,
+      html: `<a href="${escapeHtml(url)}">Sign in now →</a>`,
       text: `Sign in: ${url}`,
     }),
-    // verification and passwordReset still use built-in templates
+    // verification, passwordReset, and otp still use built-in templates
   },
 })
 ```
 
-Each template function receives `(email: string, url: string)` and must return:
+Each template function receives `(email: string, urlOrCode: string)` and must return:
 
 ```ts
 {
@@ -237,6 +239,7 @@ SMTP_PASS=wJalrXUtnFEMI/K...      # SES SMTP password
 | Register with `emailVerification: true` | `verification` |
 | `POST /forgot-password` | `passwordReset` |
 | `POST /magic-link` | `magicLink` |
+| `POST /otp` | `otp` |
 
 
 ## Documentation

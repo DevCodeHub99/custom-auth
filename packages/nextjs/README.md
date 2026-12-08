@@ -28,7 +28,7 @@ npm install @custom-auth/nextjs @custom-auth/core jose <your-db-adapter> <your-e
 
 ## getServerSession
 
-Verify the auth token from a request in Server Components or Route Handlers.
+Verify the auth token from a request in Server Components or Route Handlers. By default it reads the `auth-token` `HttpOnly` cookie (with `Authorization: Bearer <token>` fallback) and pins `jwtVerify` to `HS256`.
 
 ```ts
 // app/api/profile/route.ts
@@ -47,9 +47,35 @@ export async function GET(request: Request) {
 }
 ```
 
+### Immediate Revocation with `verifySession`
+
+JWT verification is stateless by default. When you need immediate DB/session revocation on server or Edge routes (for example, checking `session.jti` against your DB or Redis revocation list), pass `verifySession`:
+
+```ts
+import { getServerSession } from '@custom-auth/nextjs';
+import { dbAdapter } from '@/lib/db';
+
+export async function GET(request: Request) {
+  const session = await getServerSession(request, {
+    secret: process.env.AUTH_SECRET!,
+    verifySession: async (session) => {
+      if (!session.jti) return false;
+      const dbSession = await dbAdapter.getSession?.(session.jti);
+      return Boolean(dbSession && dbSession.expiresAt > new Date());
+    },
+  });
+
+  if (!session) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  return Response.json({ user: session.user });
+}
+```
+
 ## requireSession
 
-Like `getServerSession` but throws a `401 Response` if unauthenticated — catch it in your handler.
+Like `getServerSession` (and accepts the same `GetServerSessionOptions`, including `verifySession`), but throws a `401 Response` if unauthenticated:
 
 ```ts
 import { requireSession } from '@custom-auth/nextjs';
@@ -63,7 +89,7 @@ export async function GET(request: Request) {
 
 ## withRole
 
-Require a specific role.
+Require a specific role (returns `401` if unauthenticated, `403` for wrong role):
 
 ```ts
 import { withRole } from '@custom-auth/nextjs';
@@ -71,12 +97,13 @@ import { withRole } from '@custom-auth/nextjs';
 export async function DELETE(request: Request) {
   const session = await withRole(request, 'admin', { secret: process.env.AUTH_SECRET! });
   // only admins reach here
+  return Response.json({ ok: true, admin: session.user.email });
 }
 ```
 
 ## withAuth Middleware
 
-Protect routes at the edge — no DB round-trip needed.
+Protect routes at the edge — zero DB round-trips by default, or pass `verifySession` for custom session revocation checks. `withAuth` pins JWT verification to `HS256` and validates `loginUrl` / `callbackUrl` against open redirects.
 
 ```ts
 // middleware.ts
@@ -86,11 +113,33 @@ export default withAuth({
   secret: process.env.AUTH_SECRET!,
   loginUrl: '/login',
   publicPaths: ['/login', '/register', '/api/auth'],
+  // Optional: enforce live session revocation check (e.g. via Redis REST / DB adapter)
+  // verifySession: async (session) => Boolean(session.jti && (await dbAdapter.getSession?.(session.jti))),
 });
 
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
+```
+
+## Options Reference
+
+```ts
+interface GetServerSessionOptions {
+  secret: string;
+  cookieName?: string; // default: 'auth-token'
+  verifySession?: (session: NextAuthSession, request: Request) => Promise<boolean>;
+}
+
+interface WithAuthOptions {
+  secret: string;
+  loginUrl?: string; // default: '/login' (validated against open redirects)
+  returnUnauthorized?: boolean; // default: false (returns 401 JSON instead of redirect)
+  matcher?: string[]; // optional path patterns to protect (prefix, /*, :path*, :param); default: all non-public paths
+  publicPaths?: string[]; // default: ['/login', '/register', '/api/auth']
+  cookieName?: string; // default: 'auth-token'
+  verifySession?: (session: NextAuthSession, request: Request) => Promise<boolean>;
+}
 ```
 
 ## Session shape

@@ -1,0 +1,71 @@
+# @custom-auth
+
+> Modular, framework-agnostic TypeScript authentication SDK built on Web Standard `Request` / `Response` APIs, with zero-CLI standard ORM schemas (Drizzle, Prisma, Mongoose), dual-layer `HS256` JWT + database-backed `jti` revocation, Edge-safe Next.js helpers, cookie-first React hooks, and zero SaaS lock-in.
+
+This file indexes live documentation, packages, APIs, and security invariants for `@custom-auth` (`1.1.0`).
+
+## Packages (`1.1.0`)
+
+- `@custom-auth/core` ([packages/core/README.md](./packages/core/README.md)): Framework-agnostic auth engine — `createAuth`, `createDevAuth`, `createProductionAuth`, `CustomAuth`, `AuthFlows`, `SessionManager`, `RBACManager`, `MemoryAdapter`, `ConsoleEmailAdapter`, `toExpressHandler`, `toNodeHandler`, `validateAuthConfig`, `assertValidAuthConfig`, OAuth/OIDC providers, rate limiters, crypto utilities, and plugins.
+- `@custom-auth/react` ([packages/react/README.md](./packages/react/README.md)): Cookie-first React provider and hooks (`AuthProvider`, `useAuth`, `useSession`, `useSignIn`, `useSignUp`, `useSignOut`, `useAuthClient`, `useSessions`, `useMagicLink`, `useMfa`, `useOtp`, `usePasskeys`, `useOAuth`, `useForgotPassword`, `useResetPassword`, `useUpdatePassword`, `useUpdateProfile`, `customFetch`).
+- `@custom-auth/nextjs` ([packages/nextjs/README.md](./packages/nextjs/README.md)): Edge-compatible Next.js helpers with zero Node.js dependencies (`getServerSession`, `requireSession`, `withRole`, `withAuth`).
+- `@custom-auth/drizzle` ([packages/adapters/drizzle/README.md](./packages/adapters/drizzle/README.md)): Drizzle ORM `DatabaseAdapter` (`DrizzleAdapter`) and PostgreSQL schema export (`@custom-auth/drizzle/schema`: `usersTable`, `sessionsTable`, `verificationTokensTable`, `authenticatorsTable`).
+- `@custom-auth/prisma` ([packages/adapters/prisma/README.md](./packages/adapters/prisma/README.md)): Prisma `DatabaseAdapter` (`PrismaAdapter`, structural `PrismaClientLike`) and schema (`packages/adapters/prisma/prisma/schema.prisma`).
+- `@custom-auth/mongoose` ([packages/adapters/mongoose/README.md](./packages/adapters/mongoose/README.md)): Mongoose / MongoDB `DatabaseAdapter` (`MongooseAdapter`, `UserSchema`, `SessionSchema`, `VerificationTokenSchema`, `AuthenticatorSchema`).
+- `@custom-auth/adapter-nodemailer` ([packages/adapters/nodemailer/README.md](./packages/adapters/nodemailer/README.md)): SMTP `EmailAdapter` (`SmtpEmailAdapter`, `smtpPresets`, `escapeHtml`).
+- `@custom-auth/adapter-resend` ([packages/adapters/resend/README.md](./packages/adapters/resend/README.md)): Edge-safe `fetch`-only Resend `EmailAdapter` (`ResendEmailAdapter`, `escapeHtml`, default `timeoutMs: 10_000`).
+
+## Positioning vs. Alternatives
+
+- **Own your schema & tables**: Bring standard Drizzle, Prisma, or Mongoose models directly—no proprietary CLI code generation required.
+- **Dual execution surfaces**: Use `createAuth(config)` (`auth.handleRequest(req)`) for standard HTTP routes or instantiate `new AuthFlows(config)` directly for programmatic/server-side flows.
+- **Zero-config local dev**: `createDevAuth()`, `MemoryAdapter`, and `ConsoleEmailAdapter` ship inside `@custom-auth/core` with no external database or SMTP dependency.
+- **Dual-layer sessions**: Stateless `HS256` JWT verification paired with database session records (`jti`) for immediate revocation on logout, password reset, password update, or Next.js `verifySession`.
+
+## Quick Starts (Verified APIs)
+
+- **Zero-config Node.js `http` dev server**:
+  ```ts
+  import { createServer } from 'node:http';
+  import { createDevAuth, toNodeHandler } from '@custom-auth/core';
+
+  export const auth = createDevAuth(); // MemoryAdapter + ConsoleEmailAdapter + http://localhost:3000
+  const report = auth.doctor();
+  createServer(toNodeHandler(auth)).listen(3001);
+  ```
+- **Express (`4` & `5`)**: `app.use('/api/auth', toExpressHandler(auth))` (handles pre-parsed `req.body` or raw streams and preserves multi-value `Set-Cookie` headers).
+- **Web Standard (Next.js App Router / Hono / Edge Workers)**: `export const GET = (req: Request) => auth.handleRequest(req); export const POST = (req: Request) => auth.handleRequest(req);`
+- **Production factory**: `createProductionAuth({ secret, appUrl, adapter, emailAdapter, rateLimiter, ... })` requires `secret.length >= 32` (`AUTH_SECRET` env fallback), rejects missing or `MemoryAdapter` adapters, and defaults `requireVerifiedEmail: true`, `cookies.omitTokenInResponse: true`, and `RateLimiter`.
+- **React (`@custom-auth/react`)**: Wrap with `<AuthProvider apiBaseUrl="/api/auth">` (defaults `tokenStorage="cookie"`, schedules silent refresh from `expiresAt` clamped to `MAX_TIMEOUT_MS = 2_147_483_647` ms, sets `credentials: 'include'` and `X-CSRF-Protection: '1'` in `customFetch`). Exports `MIN_PASSWORD_LENGTH = 8`, `MAX_PASSWORD_LENGTH = 72`, and `usePasskeys().loginWithPasskey(email?, { useBrowserAutofill })`.
+- **Next.js (`@custom-auth/nextjs`)**: `getServerSession(request, opts)`, `requireSession(request, opts)`, `withRole(request, role, opts)`, and `withAuth(opts)` (with `matcher` path filtering) pin `HS256` in `jwtVerify` and support `verifySession?: (session, request) => Promise<boolean>` for live `jti` revocation.
+
+## Configuration & Auth Routes (`@custom-auth/core`)
+
+- **Core `AuthConfig` options**: `secret` (or `process.env.AUTH_SECRET`), `appUrl` (derives `verifyEmailUrl`, `resetPasswordUrl`, `magicLinkUrl`, WebAuthn `rpName`/`rpID`/`origin`, and `csrf.allowedOrigins`), `basePath` (default `'/api/auth'`), `adapter`, `emailAdapter`, `session: { expiresIn }` (default `'7d'`), `cookies` (`httpOnly`, `sameSite`, `secure`, `path`, `maxAge`, `omitTokenInResponse`), `bcrypt: { rounds }` (default `10`), `emailVerification`, `requireVerifiedEmail`, `disableSignUp`, `verifyEmailUrl`, `resetPasswordUrl`, `magicLinkUrl`, `providers`, `plugins`, `webauthn`, `csrf`, `rateLimiter`, `rateLimit: { trustProxy, getClientIp }`, `hooks: { onSuccess, onError }`.
+- **Providers**: `google(cfg)`, `github(cfg)`, plain `{ id: 'google' | 'github', clientId, clientSecret, redirectUri? }`, and `oidc(cfg)` (`OidcProvider` with `/.well-known/openid-configuration` discovery, PKCE `S256` default `true`, `requireVerifiedEmail` default `true`, `timeoutMs` default `10_000`).
+- **Built-in Plugins**:
+  - `sessionsPlugin(options?)`: Exposes `GET /sessions`, `DELETE /sessions` (`?all=true`), and `DELETE /sessions/:id` (supported across `PrismaAdapter`, `DrizzleAdapter`, `MongooseAdapter`, and `MemoryAdapter`).
+  - `auditLogPlugin(options?)`: Normalizes `onSuccess` and `onError` events into `AuditLogEntry` records with `piiMode?: 'masked' | 'hashed' | 'raw'` (`'masked'` default on console sink).
+  - `apiKeysPlugin(options?)`: Exposes `POST /api-keys`, `GET /api-keys`, `DELETE /api-keys/:id`, plus `MemoryApiKeyStore`, `verifyApiKey`, and `authenticateApiKey` (prefix `'ca_live_'`, SHA-256 `keyHash`, `allowedScopes` / `authorizeScopes`, `maxExpiresInDays` default `365`, `maxKeysPerUser` default `25`, optional `adapter` / `requiredRoles` checks in `verifyApiKey`).
+- **Rate limiters**: `RateLimiter` with `InMemoryRateLimitStore`, `HttpRedisRateLimitStore` (Upstash REST `/pipeline`, default `timeoutMs: 3_000`), or `RedisClientRateLimitStore` (Lua `INCR`+`PEXPIRE` for `ioredis` / `node-redis`).
+- **Built-in HTTP routes (under `basePath`, default `/api/auth`)**:
+  - Credentials, session & account: `POST /register`, `POST /login`, `POST /logout`, `POST /refresh`, `GET /session`, `GET /verify-email`, `POST /forgot-password`, `POST /reset-password`, `POST /password/update`, `POST /profile/update`, `GET /account/export`, `DELETE /account`.
+  - Passwordless & MFA: `POST /magic-link`, `GET /magic-link/verify`, `POST /otp`, `POST /otp/verify`, `POST /mfa/setup`, `POST /mfa/enable`, `POST /mfa/disable`, `POST /mfa/verify`, `POST /webauthn/register/options`, `POST /webauthn/register/verify`, `POST /webauthn/login/options`, `POST /webauthn/login/verify`.
+  - OAuth / OIDC: `GET /oauth/:provider` (supports origin-validated `?redirectTo=`), `GET /callback/:provider`.
+
+## Security Defaults & Invariants
+
+- **Cookie-first & CSRF**: `AuthProvider` defaults `tokenStorage` to `'cookie'`; mutating HTTP requests (`POST`, `PUT`, `PATCH`, `DELETE`) require `Authorization: Bearer ...`, `X-CSRF-Protection` / `X-CSRF-Token` / `X-Requested-With`, or an allowed `Origin` / `Referer` unless `csrf.disabled` is explicitly set.
+- **Hashed tokens & lockouts**: Verification tokens (`email-verify`, `magic-link`, `password-reset`, `mfa-pending`, `webauthn-challenge`) are SHA-256 hashed at rest; `email-otp` tokens are scoped per email (`sha256Hex("${email}:${code}")`); `verifyOtp` and `verifyMfaToken` lock out after 5 failed attempts.
+- **MFA encryption & OAuth pre-hijacking**: `mfaSecret` is encrypted at rest with AES-256-GCM (`enc:v1:...`); OAuth callbacks reject silent auto-linking into unverified password accounts (`!user.emailVerified && user.passwordHash`); OAuth state uses `HttpOnly` cookies + `timingSafeEqual`.
+- **Database schema invariants**: Official adapters enforce composite `(token, type)` uniqueness on verification tokens, `isValidObjectId` guards in `@custom-auth/mongoose`, and `escapeHtml()` in `@custom-auth/adapter-nodemailer` / `@custom-auth/adapter-resend`.
+- **Proxy & diagnostics**: `rateLimit.trustProxy` defaults to `false`; run `auth.doctor()` / `validateAuthConfig()` to surface misconfigurations before production.
+
+## Docs, Examples & Governance
+
+- [README.md](./README.md): Full SDK guide, configuration reference, adapters, framework integrations, and error codes
+- [SECURITY.md](./SECURITY.md): Supported versions (`1.x`), private disclosure (`dev.codehub99@gmail.com` / GitHub Security Advisories), SLAs, security architecture, and AI/MCP guidance
+- [CONTRIBUTING.md](./CONTRIBUTING.md): Monorepo setup (`npm ci`, `npm run build`, `npm run typecheck`, `npm test`), adapter checklist, AI contribution policy, and DCO
+- [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md): Contributor Covenant v2.1
+- [examples/nextjs/README.md](./examples/nextjs/README.md) & [examples/nextjs/AGENTS.md](./examples/nextjs/AGENTS.md): Next.js App Router + Prisma example docs and agent rules
+- [examples/express/README.md](./examples/express/README.md): Express + `toExpressHandler` zero-config example
