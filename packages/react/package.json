@@ -1,14 +1,17 @@
 {
   "name": "@custom-auth/react",
-  "version": "1.0.17",
+  "version": "1.1.0",
   "description": "React hooks and context providers for @custom-auth.",
   "license": "MIT",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsup src/index.tsx --format cjs,esm --dts",
-    "dev": "tsup src/index.tsx --format cjs,esm --dts --watch"
+    "build": "tsup",
+    "dev": "tsup --watch"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "peerDependencies": {
     "react": ">=16.8.0",
@@ -56,7 +59,14 @@
     "webauthn",
     "passwordless",
     "otp",
-    "biometric"
+    "biometric",
+    "mfa",
+    "totp",
+    "magic-link",
+    "oauth",
+    "nextjs",
+    "app-router",
+    "typescript"
   ],
   "dependencies": {
     "@simplewebauthn/browser": "^13.3.0"

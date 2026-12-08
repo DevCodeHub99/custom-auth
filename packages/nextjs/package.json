@@ -1,6 +1,6 @@
 {
   "name": "@custom-auth/nextjs",
-  "version": "1.0.17",
+  "version": "1.1.0",
   "description": "Edge-compatible Next.js helpers and middleware for @custom-auth.",
   "license": "MIT",
   "main": "dist/index.js",
@@ -9,6 +9,9 @@
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts",
     "dev": "tsup src/index.ts --format cjs,esm --dts --watch"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "jose": "^5.2.4"
@@ -54,16 +57,20 @@
     "auth",
     "authentication",
     "nextjs",
+    "app-router",
     "react",
     "middleware",
     "edge",
     "session",
+    "jwt",
+    "jose",
     "custom-auth",
     "passkeys",
     "webauthn",
     "passwordless",
     "otp",
-    "biometric"
+    "biometric",
+    "typescript"
   ]
 }
 
