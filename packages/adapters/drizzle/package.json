@@ -1,6 +1,6 @@
 {
   "name": "@custom-auth/drizzle",
-  "version": "1.0.17",
+  "version": "1.1.0",
   "description": "Drizzle ORM database adapter for @custom-auth.",
   "license": "MIT",
   "main": "dist/index.js",
@@ -18,7 +18,7 @@
     "typescript": "^5.4.5"
   },
   "peerDependencies": {
-    "@custom-auth/core": "*"
+    "@custom-auth/core": "^1.1.0"
   },
   "publishConfig": {
     "access": "public"
@@ -40,6 +40,9 @@
     "dist",
     "src"
   ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "author": "Vikas <vikasmukhiya1999>",
   "repository": {
     "type": "git",
@@ -53,9 +56,16 @@
     "auth",
     "authentication",
     "drizzle",
+    "drizzle-orm",
     "adapter",
     "database",
     "orm",
+    "postgresql",
+    "sqlite",
+    "mysql",
+    "webauthn",
+    "passkeys",
+    "typescript",
     "custom-auth"
   ]
 }

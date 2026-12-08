@@ -222,89 +222,145 @@ export const smtpPresets: Record<string, SmtpPreset> = {
   ethereal: { host: 'smtp.ethereal.email', port: 587, secure: false },
 };
 
+// ── HTML escaping ─────────────────────────────────────────────────────────
+
+/**
+ * Escapes HTML special characters to prevent HTML and attribute injection
+ * when interpolating untrusted or dynamic values into HTML email templates.
+ */
+export function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Validates that an outbound email action URL uses `http:` or `https:`
+ * without embedded credentials.
+ */
+export function validateEmailUrl(url: string): string {
+  if (typeof url !== 'string' || url.trim().length === 0) {
+    throw new Error('SmtpEmailAdapter: email link URL must be a non-empty http:// or https:// URL.');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('SmtpEmailAdapter: email link URL must be a valid http:// or https:// URL.');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('SmtpEmailAdapter: email link URL must use http: or https: protocol.');
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('SmtpEmailAdapter: email link URL must not contain embedded credentials.');
+  }
+  return url;
+}
+
+function assertValidEmailAddress(email: string): string {
+  if (typeof email !== 'string' || email.trim().length === 0 || /[\r\n\0]/.test(email)) {
+    throw new Error('SmtpEmailAdapter: invalid recipient email address.');
+  }
+  return email.trim();
+}
+
 // ── Default HTML templates ────────────────────────────────────────────────
 
 const defaultTemplates: EmailTemplates = {
-  verification: (_email, url) => ({
-    subject: 'Verify your email address',
-    html: `
-      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+  verification: (_email, url) => {
+    const safeUrl = escapeHtml(validateEmailUrl(url));
+    return {
+      subject: 'Verify your email address',
+      html: `
+      <div lang="en" style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
         <h2 style="color:#111827;margin-bottom:8px;">Verify your email</h2>
         <p style="color:#374151;margin-bottom:24px;">
           Click the button below to verify your email address.
           This link expires in <strong>24 hours</strong>.
         </p>
-        <a href="${url}"
+        <a href="${safeUrl}"
            style="display:inline-block;padding:12px 24px;background:#2563eb;color:#fff;
                   border-radius:6px;text-decoration:none;font-weight:600;font-size:15px;">
           Verify Email
         </a>
-        <p style="color:#6b7280;font-size:13px;margin-top:24px;">
+        <p style="color:#4b5563;font-size:13px;margin-top:24px;">
           Or paste this URL into your browser:<br>
-          <a href="${url}" style="color:#2563eb;word-break:break-all;">${url}</a>
+          <a href="${safeUrl}" style="color:#2563eb;word-break:break-all;">${safeUrl}</a>
         </p>
-        <p style="color:#9ca3af;font-size:12px;margin-top:16px;">
+        <p style="color:#4b5563;font-size:12px;margin-top:16px;">
           If you didn't create an account, you can safely ignore this email.
         </p>
       </div>`,
-    text: `Verify your email address by visiting:\n${url}\n\nThis link expires in 24 hours.`,
-  }),
+      text: `Verify your email address by visiting:\n${url}\n\nThis link expires in 24 hours.`,
+    };
+  },
 
-  passwordReset: (_email, url) => ({
-    subject: 'Reset your password',
-    html: `
-      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+  passwordReset: (_email, url) => {
+    const safeUrl = escapeHtml(validateEmailUrl(url));
+    return {
+      subject: 'Reset your password',
+      html: `
+      <div lang="en" style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
         <h2 style="color:#111827;margin-bottom:8px;">Reset your password</h2>
         <p style="color:#374151;margin-bottom:24px;">
           Click the button below to set a new password.
           This link expires in <strong>1 hour</strong>.
         </p>
-        <a href="${url}"
+        <a href="${safeUrl}"
            style="display:inline-block;padding:12px 24px;background:#2563eb;color:#fff;
                   border-radius:6px;text-decoration:none;font-weight:600;font-size:15px;">
           Reset Password
         </a>
-        <p style="color:#6b7280;font-size:13px;margin-top:24px;">
+        <p style="color:#4b5563;font-size:13px;margin-top:24px;">
           Or paste this URL into your browser:<br>
-          <a href="${url}" style="color:#2563eb;word-break:break-all;">${url}</a>
+          <a href="${safeUrl}" style="color:#2563eb;word-break:break-all;">${safeUrl}</a>
         </p>
-        <p style="color:#9ca3af;font-size:12px;margin-top:16px;">
+        <p style="color:#4b5563;font-size:12px;margin-top:16px;">
           If you didn't request a password reset, you can safely ignore this email.
           Your password will not be changed.
         </p>
       </div>`,
-    text: `Reset your password by visiting:\n${url}\n\nThis link expires in 1 hour.\n\nIf you didn't request this, ignore this email.`,
-  }),
+      text: `Reset your password by visiting:\n${url}\n\nThis link expires in 1 hour.\n\nIf you didn't request this, ignore this email.`,
+    };
+  },
 
-  magicLink: (_email, url) => ({
-    subject: 'Your sign-in link',
-    html: `
-      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+  magicLink: (_email, url) => {
+    const safeUrl = escapeHtml(validateEmailUrl(url));
+    return {
+      subject: 'Your sign-in link',
+      html: `
+      <div lang="en" style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
         <h2 style="color:#111827;margin-bottom:8px;">Sign in to your account</h2>
         <p style="color:#374151;margin-bottom:24px;">
           Click the button below to sign in. This link expires in
           <strong>15 minutes</strong> and can only be used once.
         </p>
-        <a href="${url}"
+        <a href="${safeUrl}"
            style="display:inline-block;padding:12px 24px;background:#2563eb;color:#fff;
                   border-radius:6px;text-decoration:none;font-weight:600;font-size:15px;">
           Sign In
         </a>
-        <p style="color:#6b7280;font-size:13px;margin-top:24px;">
+        <p style="color:#4b5563;font-size:13px;margin-top:24px;">
           Or paste this URL into your browser:<br>
-          <a href="${url}" style="color:#2563eb;word-break:break-all;">${url}</a>
+          <a href="${safeUrl}" style="color:#2563eb;word-break:break-all;">${safeUrl}</a>
         </p>
-        <p style="color:#9ca3af;font-size:12px;margin-top:16px;">
+        <p style="color:#4b5563;font-size:12px;margin-top:16px;">
           If you didn't request this link, you can safely ignore this email.
         </p>
       </div>`,
-    text: `Sign in by visiting:\n${url}\n\nThis link expires in 15 minutes and can only be used once.`,
-  }),
+      text: `Sign in by visiting:\n${url}\n\nThis link expires in 15 minutes and can only be used once.`,
+    };
+  },
 
-  otp: (_email, code) => ({
-    subject: 'Your one-time password (OTP)',
-    html: `
-      <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+  otp: (_email, code) => {
+    const safeCode = escapeHtml(code);
+    return {
+      subject: 'Your one-time password (OTP)',
+      html: `
+      <div lang="en" style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
         <h2 style="color:#111827;margin-bottom:8px;">Your verification code</h2>
         <p style="color:#374151;margin-bottom:24px;">
           Use the following one-time password to sign in. This code expires in
@@ -313,14 +369,15 @@ const defaultTemplates: EmailTemplates = {
         <div style="font-size:32px;font-weight:700;letter-spacing:4px;color:#2563eb;
                     background:#f3f4f6;padding:16px;text-align:center;border-radius:6px;
                     margin-bottom:24px;font-family:monospace;">
-          ${code}
+          ${safeCode}
         </div>
-        <p style="color:#9ca3af;font-size:12px;margin-top:16px;">
+        <p style="color:#4b5563;font-size:12px;margin-top:16px;">
           If you didn't request this code, you can safely ignore this email.
         </p>
       </div>`,
-    text: `Your verification code is: ${code}\n\nThis code expires in 5 minutes.`,
-  }),
+      text: `Your verification code is: ${code}\n\nThis code expires in 5 minutes.`,
+    };
+  },
 };
 
 // ── Adapter ───────────────────────────────────────────────────────────────
@@ -371,20 +428,27 @@ export class SmtpEmailAdapter implements EmailAdapter {
   // ── EmailAdapter interface ───────────────────────────────────────────
 
   async sendVerificationEmail(email: string, url: string): Promise<void> {
-    await this.send(email, this.templates.verification(email, url));
+    const safeEmail = assertValidEmailAddress(email);
+    const safeUrl = validateEmailUrl(url);
+    await this.send(safeEmail, this.templates.verification(safeEmail, safeUrl));
   }
 
   async sendPasswordResetEmail(email: string, url: string): Promise<void> {
-    await this.send(email, this.templates.passwordReset(email, url));
+    const safeEmail = assertValidEmailAddress(email);
+    const safeUrl = validateEmailUrl(url);
+    await this.send(safeEmail, this.templates.passwordReset(safeEmail, safeUrl));
   }
 
   async sendMagicLinkEmail(email: string, url: string): Promise<void> {
-    await this.send(email, this.templates.magicLink(email, url));
+    const safeEmail = assertValidEmailAddress(email);
+    const safeUrl = validateEmailUrl(url);
+    await this.send(safeEmail, this.templates.magicLink(safeEmail, safeUrl));
   }
 
   async sendOtpEmail(email: string, code: string): Promise<void> {
     if (!this.templates.otp) throw new Error('SmtpEmailAdapter: OTP template builder is missing.');
-    await this.send(email, this.templates.otp(email, code));
+    const safeEmail = assertValidEmailAddress(email);
+    await this.send(safeEmail, this.templates.otp(safeEmail, code));
   }
 
   // ── Utilities ────────────────────────────────────────────────────────

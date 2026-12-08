@@ -1,11 +1,27 @@
 {
   "name": "@custom-auth/prisma",
-  "version": "1.0.17",
+  "version": "1.1.0",
   "description": "Prisma database adapter for @custom-auth.",
   "license": "MIT",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "prisma/schema.prisma"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts",
     "dev": "tsup src/index.ts --format cjs,esm --dts --watch"
@@ -16,11 +32,13 @@
     "typescript": "^5.4.5"
   },
   "peerDependencies": {
-    "@custom-auth/core": "*"
+    "@custom-auth/core": "^1.1.0",
+    "@prisma/client": ">=5.0.0"
   },
-  "dependencies": {
-    "@prisma/client": "^5.13.0",
-    "prisma": "^5.13.0"
+  "peerDependenciesMeta": {
+    "@prisma/client": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public"
@@ -41,6 +59,14 @@
     "adapter",
     "database",
     "orm",
+    "postgresql",
+    "mysql",
+    "sqlite",
+    "webauthn",
+    "passkeys",
+    "mfa",
+    "session",
+    "typescript",
     "custom-auth"
   ]
 }
