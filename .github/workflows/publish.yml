@@ -7,11 +7,12 @@ on:
 
 permissions:
   contents: read
-  id-token: write # Required for generating NPM provenance (SLSA security standard)
 
 jobs:
-  publish-npm:
+  verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -19,12 +20,47 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x # Use Node 22+ which includes npm CLI with native OIDC support
+          node-version: '24.x'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Build Packages
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run Tests
+        run: npm test
+
+      - name: Verify Package Tarballs
+        run: npm pack --dry-run --workspaces
+
+  publish-npm:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Required for generating NPM provenance (SLSA security standard)
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x' # Node 24 bundles npm >= 11 with native OIDC provenance support
           registry-url: 'https://registry.npmjs.org'
           cache: 'npm' # Enable dependency caching to speed up builds
 
-      - name: Update npm to latest
-        run: npm install -g npm@latest
+      - name: Verify Bundled npm Version
+        run: |
+          node -e "const { execSync } = require('node:child_process'); const v = execSync('npm --version', { encoding: 'utf8' }).trim(); const [maj, min, pat] = v.split('.').map(Number); console.log('npm:', v); if (maj < 11 || (maj === 11 && min < 5) || (maj === 11 && min === 5 && pat < 1)) { throw new Error('npm >= 11.5.1 required for OIDC trusted publishing, got ' + v); }"
 
       - name: Install Dependencies
         run: npm ci

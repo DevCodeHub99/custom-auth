@@ -1,6 +1,7 @@
 {
   "name": "custom-auth-monorepo",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "packages/*",
     "packages/adapters/*",
@@ -8,7 +9,9 @@
   ],
   "scripts": {
     "build": "npm run build --workspace=packages/core --workspace=packages/react --workspace=packages/nextjs --workspace=packages/adapters/prisma --workspace=packages/adapters/mongoose --workspace=packages/adapters/drizzle --workspace=packages/adapters/nodemailer --workspace=packages/adapters/resend --if-present",
-    "lint": "npm run lint --workspaces --if-present"
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/react/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/nextjs/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/adapters/prisma/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/adapters/mongoose/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/adapters/drizzle/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/adapters/nodemailer/tsconfig.json --noEmit --composite false --incremental false && tsc -p packages/adapters/resend/tsconfig.json --noEmit --composite false --incremental false && tsc -p tests/tsconfig.json --noEmit",
+    "test": "node --test \"tests/**/*.test.mts\""
   },
   "devDependencies": {
     "typescript": "^5.4.5",
