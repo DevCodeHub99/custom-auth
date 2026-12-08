@@ -478,9 +478,15 @@ describe('@custom-auth/core HTTP, security, cookies, and Node/Express handlers',
 
     const fetchMockTimeout = mockGlobalFetch(async (_url, init) => {
       return await new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => {
-          reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
-        });
+        const keepAlive = setTimeout(() => reject(new Error('Expected abort timeout')), 1000);
+        init?.signal?.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(keepAlive);
+            reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+          },
+          { once: true }
+        );
       });
     });
     try {

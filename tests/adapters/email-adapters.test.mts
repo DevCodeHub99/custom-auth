@@ -66,9 +66,15 @@ describe('Email adapters (@custom-auth/adapter-resend & @custom-auth/adapter-nod
     // Timeout aborts a hanging fetch request deterministically
     const hangingFetch = mockGlobalFetch((_url, init) => {
       return new Promise<Response>((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => {
-          reject(init.signal?.reason ?? new Error('Aborted'));
-        });
+        const keepAlive = setTimeout(() => reject(new Error('Expected abort timeout')), 1000);
+        init.signal?.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(keepAlive);
+            reject(init.signal?.reason ?? new Error('Aborted'));
+          },
+          { once: true }
+        );
       });
     });
     try {
