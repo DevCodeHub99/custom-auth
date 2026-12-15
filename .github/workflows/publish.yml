@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -69,4 +73,46 @@ jobs:
         run: npm run build
 
       - name: Publish to NPM
-        run: npm publish --workspaces --access public --provenance
+        run: |
+          node - <<'EOF'
+          const { execFileSync, spawnSync } = require('node:child_process');
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const dirs = [
+            'packages/core',
+            'packages/react',
+            'packages/nextjs',
+            'packages/adapters/prisma',
+            'packages/adapters/mongoose',
+            'packages/adapters/drizzle',
+            'packages/adapters/nodemailer',
+            'packages/adapters/resend',
+          ];
+
+          for (const dir of dirs) {
+            const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+            if (pkg.private) {
+              console.log(`Skipping private package: ${pkg.name}`);
+              continue;
+            }
+
+            const spec = `${pkg.name}@${pkg.version}`;
+            const check = spawnSync('npm', ['view', spec, 'version'], { encoding: 'utf8' });
+
+            if (check.status === 0 && check.stdout.trim() === pkg.version) {
+              console.log(`Already published: ${spec} (skipping)`);
+              continue;
+            }
+
+            if (check.status !== 0 && !/E404|404 Not Found/i.test(`${check.stdout}${check.stderr}`)) {
+              console.error(`Failed to check ${spec}:\n${check.stderr || check.stdout}`);
+              process.exit(check.status || 1);
+            }
+
+            console.log(`Publishing ${spec}...`);
+            execFileSync('npm', ['publish', `--workspace=${dir}`, '--access', 'public', '--provenance'], {
+              stdio: 'inherit',
+            });
+          }
+          EOF
